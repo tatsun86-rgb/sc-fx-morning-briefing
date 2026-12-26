@@ -738,6 +738,7 @@
           <a class="nav-link" href="#sec-calendar">05 HKT日曆</a>
           <button type="button" class="nav-action" id="btn-copy-summary" onclick="copyMorningSummary()">📋 複製 30 秒晨會摘要</button>
           <button type="button" class="nav-action" onclick="window.print()">🖨️ 列印 / 存 PDF</button>
+          <select id="archive-select" class="nav-action" aria-label="過往每日簡報存檔" style="display:none;cursor:pointer;" onchange="if(this.value)window.location.href=this.value;"></select>
         </nav>
 
         <div class="kpi-grid">
@@ -1352,7 +1353,33 @@
         </tr>`).join("") : `<tr><td colspan="6" style="text-align:center;color:#56585c;">沒有符合篩選條件之日曆項目</td></tr>`;
     }
 
-    renderCover(); renderFxStrength(); renderExplorer(); renderCentralBanks(); renderGeopolitics(); renderCalendarSection();
+    async function initArchiveMenu() {
+      if (window.location.protocol !== "http:" && window.location.protocol !== "https:") return;
+      const inArchive = /\/archive\//.test(window.location.pathname);
+      const idxUrl = (inArchive ? "./index.json" : "./archive/index.json") + "?t=" + Date.now();
+      try {
+        const resp = await fetch(idxUrl, { cache: "no-store" });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const dates = Array.isArray(data.dates) ? data.dates : [];
+        if (!dates.length) return;
+        const sel = document.getElementById("archive-select");
+        if (!sel) return;
+        const mCur = window.location.pathname.match(/\/archive\/(\d{8})\.html/);
+        const curDate = mCur ? mCur[1] : "LATEST";
+        const fmtD = d => d.slice(0, 4) + "-" + d.slice(4, 6) + "-" + d.slice(6, 8);
+        const latestHref = inArchive ? "../" : "./";
+        let html = '<option value="' + latestHref + '"' + (curDate === "LATEST" ? " selected" : "") + '>📚 最新一期 (' + fmtD(data.latest || dates[0]) + ')</option>';
+        for (const d of dates) {
+          const href = inArchive ? ("./" + d + ".html") : ("./archive/" + d + ".html");
+          html += '<option value="' + href + '"' + (curDate === d ? " selected" : "") + '>📅 ' + fmtD(d) + ' 存檔</option>';
+        }
+        sel.innerHTML = html;
+        sel.style.display = "inline-flex";
+      } catch (e) {}
+    }
+
+    renderCover(); renderFxStrength(); renderExplorer(); renderCentralBanks(); renderGeopolitics(); renderCalendarSection(); initArchiveMenu();
     window.addEventListener("resize", () => {
       renderFxStrength();
       const a = (ANALYSIS.assets || []).find(x => x.key === selectedAssetKey);

@@ -78,6 +78,14 @@ def main():
         shutil.copy2(args.html, os.path.join(docs_dir, "index.html"))
         shutil.copy2(args.html, os.path.join(docs_arch, f"{args.date}.html"))
 
+        # Maintain docs/archive/index.json sorted newest-first for the live archive dropdown
+        arch_dates = sorted(
+            [fn[:-5] for fn in os.listdir(docs_arch) if len(fn) == 13 and fn.endswith(".html") and fn[:8].isdigit()],
+            reverse=True
+        )
+        with open(os.path.join(docs_arch, "index.json"), "w", encoding="utf-8") as f:
+            json.dump({"latest": args.date, "dates": arch_dates}, f, ensure_ascii=False, indent=2)
+
         # Archive structured JSONs for quarterly backtesting
         json_arch = os.path.join(repo_dir, "archive", args.date)
         os.makedirs(json_arch, exist_ok=True)
@@ -86,19 +94,20 @@ def main():
         if args.analysis and os.path.exists(args.analysis):
             shutil.copy2(args.analysis, os.path.join(json_arch, "analysis.json"))
 
-        # Optionally sync skill code & template for version control
+        # Optionally sync skill code & template for version control (mirror deletions too)
         if args.sync_code_dir and os.path.isdir(args.sync_code_dir):
             for sub in ("scripts", "assets"):
                 src_sub = os.path.join(args.sync_code_dir, sub)
                 dst_sub = os.path.join(repo_dir, sub)
                 if os.path.isdir(src_sub):
                     os.makedirs(dst_sub, exist_ok=True)
-                    for fn in os.listdir(src_sub):
-                        if fn.startswith(".") or fn == "__pycache__":
-                            continue
-                        s_fp = os.path.join(src_sub, fn)
-                        if os.path.isfile(s_fp):
-                            shutil.copy2(s_fp, os.path.join(dst_sub, fn))
+                    src_files = {fn for fn in os.listdir(src_sub) if not fn.startswith(".") and fn != "__pycache__" and os.path.isfile(os.path.join(src_sub, fn))}
+                    for old_fn in list(os.listdir(dst_sub)):
+                        old_fp = os.path.join(dst_sub, old_fn)
+                        if os.path.isfile(old_fp) and old_fn not in src_files:
+                            os.unlink(old_fp)
+                    for fn in src_files:
+                        shutil.copy2(os.path.join(src_sub, fn), os.path.join(dst_sub, fn))
             sk_src = os.path.join(args.sync_code_dir, "SKILL.md")
             if os.path.isfile(sk_src):
                 shutil.copy2(sk_src, os.path.join(repo_dir, "SKILL.md"))

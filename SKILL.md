@@ -1,6 +1,6 @@
 ---
 name: sc-fx-morning-briefing
-description: Automated Standard Chartered Hong Kong Treasury Specialist (TS) morning FX briefing generator for Relationship Managers (RM), running Mon–Sun daily. Fetches live SC Daily Navigator, SC Global Market Outlook official 3M & 12M FX/commodity targets, real 6-month daily OHLCV + SMA20/50/100/RSI for 13 assets, US Treasury nominal & TIPS real yields, HKMA HIBOR, CFTC COT, HKT calendar, and Tier-1 bank news with wire photos; compiles a Warm Ivory Editorial HTML Dossier and NotebookLM-ready Word Document (.docx); generates a high-design Canva presentation when Canva MCP is available; and publishes automatically to Google Drive (native Google Doc for NotebookLM direct import + HTML archive), Google Sheets (persistent SC target & Top 3 Long/Short strategy track record), and Gmail (formatted HTML morning briefing draft).
+description: Automated Standard Chartered Hong Kong Treasury Specialist (TS) morning FX briefing generator for Relationship Managers (RM), running Mon–Sun daily. Fetches live SC Daily Navigator, SC Global Market Outlook official 3M & 12M FX/commodity targets, real 6-month daily OHLCV + SMA20/50/100/RSI for 13 assets, US Treasury nominal & TIPS real yields, HKMA HIBOR, CFTC COT, HKT calendar, and Tier-1 bank news with wire photos; compiles a Warm Ivory Editorial HTML Dossier and NotebookLM-ready Word Document (.docx); publishes the live interactive HTML to fixed-URL GitHub Pages (with daily HTML & JSON archive); generates a high-design Canva presentation when Canva MCP is available; and publishes automatically to Google Drive (native Google Doc for NotebookLM direct import + HTML archive), Google Sheets (persistent SC target & Top 3 Long/Short strategy track record), and Gmail (formatted HTML morning briefing draft with all quick links).
 ---
 
 # Standard Chartered HK TS Morning FX Briefing (Automated Pipeline)
@@ -21,18 +21,17 @@ description: Automated Standard Chartered Hong Kong Treasury Specialist (TS) mor
 
 ### Step 1: Retrieve Bundled Files
 Call `get_skill_resources` for `sc-fx-morning-briefing` with:
-`["scripts/fetch_fx_data.py", "scripts/build_presentation.py", "scripts/build_docx.py", "scripts/publish_workspace.py", "assets/template.html"]`
+`["scripts/fetch_fx_data.py", "scripts/build_presentation.py", "scripts/build_docx.py", "scripts/publish_github.py", "scripts/publish_workspace.py", "assets/template.html"]`
 Write them into your conversation's scratch directory (e.g., `<Artifact Directory Path>/scratch/sc_fx/`). Do NOT place a large banner image on page 1.
 
-### Step 2: Fetch Live Data + Official SC 3M/12M Targets + 6M Real Candlesticks + Wire Photo URLs + Upload Drive Backup
+### Step 2: Fetch Live Data + Official SC 3M/12M Targets + 6M Real Candlesticks + Wire Photo URLs
 Run:
 ```bash
-python3 <scratch>/fetch_fx_data.py --out-dir <scratch>/out --upload
+python3 <scratch>/fetch_fx_data.py --out-dir <scratch>/out
 ```
 This produces:
 - `<scratch>/out/market_data.json` (full data + official SC 3M/12M targets + 130-day real OHLCV/SMA/RSI arrays + `news[*].image_url` authentic wire news photos)
 - `<scratch>/out/market_summary.json` (compact summary without chart arrays — read this file!)
-- `<scratch>/out/FX_Briefing_YYYYMMDD.txt` (includes PART 0 SC 3M/12M target table; automatically uploaded to the user's Google Drive via webhook!)
 
 ### Step 3: Supplement SC House View & Tier-1 Bank Quotes (if needed)
 - Read `<scratch>/out/market_summary.json`.
@@ -84,12 +83,24 @@ python3 <scratch>/build_docx.py \
 ```
 Verify `DOCX_BUILT_OK ... compliance=PASS`.
 
-### Step 6: Generate High-Design Canva Presentation (When Canva MCP Tools Are Available)
+### Step 6: Publish Live Interactive HTML & Archive to GitHub Pages (Fixed URL)
+Run:
+```bash
+python3 <scratch>/publish_github.py \
+  --repo tatsun86-rgb/sc-fx-morning-briefing \
+  --html <Artifact Directory Path>/ts_fx_morning_briefing_YYYYMMDD.html \
+  --summary <scratch>/out/market_summary.json \
+  --analysis <scratch>/out/analysis.json \
+  --date YYYYMMDD
+```
+This pushes today's Warm Ivory HTML to `docs/index.html` (live fixed URL: `https://tatsun86-rgb.github.io/sc-fx-morning-briefing/`), archives `docs/archive/YYYYMMDD.html`, and commits structured JSONs to `archive/YYYYMMDD/` for future backtesting. Verify `GITHUB_PUBLISHED_OK` (if push fails due to transient repo permissions, gracefully continue with `LIVE_URL="https://tatsun86-rgb.github.io/sc-fx-morning-briefing/"` and note the status).
+
+### Step 7: Generate High-Design Canva Presentation (When Canva MCP Tools Are Available)
 - Check your active tool list for Canva MCP tools (e.g., `create-design` / `get-create-design-async-job`; follow `/opt/antigravity/plugins/canva/skills/canva-agent-guide/SKILL.md`).
 - If available, invoke `create-design` to design a **10-page 16:9 Private Bank Editorial Presentation** (`design_type`: presentation) in **Hong Kong Traditional Chinese** with Warm Ivory (`#FAF9F5`) background, Deep Petrol (`#1F4E5F`) headings, clean KPI cards, SC 3M/12M target table, Top 3 Long/Short Spot FX ideas, Top 3 focus currencies, G8 central bank matrix, geopolitics transmission, and HKT calendar (100% Spot FX ONLY, ZERO forbidden terms, ZERO `$`, footer `Standard Chartered | 僅限內部使用 Strictly for internal use only`).
 - Poll `get-create-design-async-job` if async and capture the Canva edit/view URL (`CANVA_URL`). If Canva tools are unavailable or fail, leave `CANVA_URL=""` and proceed cleanly.
 
-### Step 7: Publish to Google Drive, Native Google Doc (NotebookLM Ready), Google Sheets Tracker & Gmail Draft
+### Step 8: Publish to Google Drive, Native Google Doc (NotebookLM Ready), Google Sheets Tracker & Gmail Draft
 Run:
 ```bash
 python3 <scratch>/publish_workspace.py \
@@ -98,17 +109,19 @@ python3 <scratch>/publish_workspace.py \
   --docx <Artifact Directory Path>/ts_fx_morning_briefing_YYYYMMDD.docx \
   --html <Artifact Directory Path>/ts_fx_morning_briefing_YYYYMMDD.html \
   --out-manifest <scratch>/out/workspace_links.json \
+  --live-url "https://tatsun86-rgb.github.io/sc-fx-morning-briefing/" \
   --canva-url "${CANVA_URL:-}"
 ```
 This automatically:
 1. Uploads today's `.docx` into Google Drive folder `SC_FX_Morning_Briefing` as a **native Google Doc** (`SC_FX_晨會簡報底稿_YYYYMMDD`) ready for direct zero-upload import in NotebookLM, plus archives the `.html` dossier.
 2. Appends today's 12 assets' SC 3M/12M snapshot and Top 3 Long/Short ideas into persistent Google Sheet **`SC HK TS FX 每日策略與渣打目標追蹤表`**, and automatically updates prior open strategies' latest spot & directional P&L!
-3. Creates a Warm Ivory styled HTML **Gmail Draft** in the user's mailbox with clickable action links to today's Google Doc, Canva Deck (if generated), Google Sheet Tracker, Drive Folder, 30-sec 3 pillars, and Top 3 Long/Short table.
+3. Creates a Warm Ivory styled HTML **Gmail Draft** in the user's mailbox with clickable action buttons to the fixed GitHub Pages URL, today's Google Doc, Canva Deck (if generated), Google Sheet Tracker, Drive Folder, 30-sec 3 pillars, and Top 3 Long/Short table.
 Verify `WORKSPACE_PUBLISHED_OK ... compliance=PASS` and read `<scratch>/out/workspace_links.json`.
 
-### Step 8: Deliver Concise Hong Kong Cantonese Morning Summary
+### Step 9: Deliver Concise Hong Kong Cantonese Morning Summary
 Reply concisely in Hong Kong Cantonese with:
 1. Clickable links to:
+   - **固定網址 Warm Ivory 互動簡報（GitHub Pages）**：`https://tatsun86-rgb.github.io/sc-fx-morning-briefing/`
    - **Native Google Doc** (`doc_url` — NotebookLM 直連免上傳)
    - **Canva 高顏值簡報** (`canva_url`, if generated)
    - **Google Sheets 每日策略戰績與渣打目標表** (`sheet_url`)
