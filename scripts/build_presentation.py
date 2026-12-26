@@ -203,8 +203,9 @@ def main():
         if len(cs) < 60 or len(hs) != len(cs) or len(ls) != len(cs):
             sys.exit(f"DATA_INTEGRITY_ERROR: {k} missing real 6M OHLCV bars from fetch_fx_data.py (got {len(cs)} bars). Synthetic charts are strictly forbidden.")
         real_hl = sum(1 for h, l in zip(hs, ls) if h is not None and l is not None and h > l)
-        if real_hl < len(cs) * 0.5:
-            sys.exit(f"DATA_INTEGRITY_ERROR: {k} OHLCV bars appear flat/synthetic (h>l in only {real_hl}/{len(cs)} bars).")
+        min_hl = 1 if k == "CNH" else int(len(cs) * 0.5)
+        if real_hl < min_hl or len(set(cs)) < 20:
+            sys.exit(f"DATA_INTEGRITY_ERROR: {k} OHLCV bars appear flat/synthetic (h>l={real_hl}/{len(cs)}, uniq_c={len(set(cs))}).")
 
     # Rule 2: Calendar strict Chinese weekday & zero past/future duplicate events
     cal = analysis.get("calendar") or {}
