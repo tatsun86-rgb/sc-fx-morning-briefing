@@ -614,6 +614,50 @@ def add_asset_dossier_block(doc, a, market, tg_items, include_chart=False, badge
 # Main Document Builder
 # ---------------------------------------------------------------------------
 def build_docx(market, analysis, out_path):
+    # Fail-closed data, calendar, and SC official target integrity checks
+    req_assets = ["DXY", "EUR", "GBP", "JPY", "AUD", "NZD", "CAD", "CHF", "SGD", "CNH", "Gold", "WTI"]
+    for k in req_assets:
+        md_k = get_asset_market(market, k)
+        ch = (md_k or {}).get("chart") or {}
+        cs, hs, ls = ch.get("c") or [], ch.get("h") or [], ch.get("l") or []
+        if len(cs) < 60 or len(hs) != len(cs) or len(ls) != len(cs):
+            sys.exit(f"DATA_INTEGRITY_ERROR: {k} missing real 6M OHLCV bars from fetch_fx_data.py (got {len(cs)}). Synthetic charts forbidden.")
+        real_hl = sum(1 for h, l in zip(hs, ls) if h is not None and l is not None and h > l)
+        if real_hl < len(cs) * 0.5:
+            sys.exit(f"DATA_INTEGRITY_ERROR: {k} OHLCV bars appear flat/synthetic ({real_hl}/{len(cs)}).")
+
+    cal_chk = analysis.get("calendar") or {}
+    eng_wk = re.compile(r"\((Mon|Tue|Wed|Thu|Fri|Sat|Sun)\)", re.I)
+    past_keys = set()
+    for e in (cal_chk.get("past_48_72h") or []):
+        t = str(e.get("time", ""))
+        if eng_wk.search(t):
+            sys.exit(f"CALENDAR_INTEGRITY_ERROR: English weekday forbidden in past_48_72h '{t}' — use Chinese weekday e.g. 12/26(六)")
+        past_keys.add((t.strip(), str(e.get("ccy", "")).strip().upper(), str(e.get("event", "")).strip()))
+    for e in (cal_chk.get("next_7d") or []):
+        t = str(e.get("time", ""))
+        if eng_wk.search(t):
+            sys.exit(f"CALENDAR_INTEGRITY_ERROR: English weekday forbidden in next_7d '{t}' — use Chinese weekday e.g. 12/31(四)")
+        ek = (t.strip(), str(e.get("ccy", "")).strip().upper(), str(e.get("event", "")).strip())
+        if ek in past_keys:
+            sys.exit(f"CALENDAR_INTEGRITY_ERROR: Released event duplicated in past_48_72h and next_7d: {ek}")
+
+    sc_tg = (((market.get("sc_house_view") or {}).get("targets") or {}).get("items") or {})
+    for k in req_assets:
+        tg_k = sc_tg.get(k) or {}
+        if not tg_k.get("t3m") or not tg_k.get("t12m"):
+            sys.exit(f"SC_TARGET_ERROR: Missing official SC 3M/12M target for {k} in market_data.json")
+    for a in (analysis.get("assets") or []):
+        k = a.get("key")
+        if k in sc_tg:
+            lbl = str(a.get("sc_view_label", ""))
+            t3_raw = re.sub(r"^USD\s*", "", str(sc_tg[k]["t3m"])).strip()
+            t12_raw = re.sub(r"^USD\s*", "", str(sc_tg[k]["t12m"])).strip()
+            if "3M" in lbl and t3_raw not in lbl:
+                sys.exit(f"SC_TARGET_ERROR: {k} sc_view_label '{lbl}' mismatch vs official SC 3M '{sc_tg[k]['t3m']}'")
+            if "12M" in lbl and t12_raw not in lbl:
+                sys.exit(f"SC_TARGET_ERROR: {k} sc_view_label '{lbl}' mismatch vs official SC 12M '{sc_tg[k]['t12m']}'")
+
     doc = Document()
 
     # Page Setup (A4 with balanced editorial margins)

@@ -9,13 +9,15 @@ description: Automated Standard Chartered Hong Kong Treasury Specialist (TS) mor
 - **Audience**: Hong Kong Bank **Relationship Managers (RM) ONLY** (never mention Branch Manager / BM).
 - **Schedule**: Runs **Monday–Sunday daily at 06:25 HKT** (ready before 06:30 HKT). On Saturday/Sunday when spot FX markets are closed, anchor prices to the latest Friday NY close, label clearly as `週末週度覆盤與下週開市前瞻`, and focus on weekly catalysts & Monday–Friday upcoming calendar.
 - **Language**: Natural, institutional **Hong Kong Traditional Chinese / Cantonese (香港繁體中文)** — crisp internal morning briefing & face-to-face meeting tone.
-- **Compliance Red Lines (MANDATORY — ZERO EXCEPTIONS)**:
+- **Compliance & Data Integrity Red Lines (MANDATORY — ZERO EXCEPTIONS)**:
   1. **100% Spot FX ONLY (`純現貨外幣買賣`)** — NEVER mention `DCI`, `Accumulator`, `Decumulator`, `ELN`, `雙貨幣`, `累沽`, `累購`, or FX options anywhere.
   2. **ZERO WhatsApp / WeChat (`嚴禁出現 WhatsApp / WeChat / 微信`)** — bank policy strictly forbids suggesting messaging-app client pitches. All RM talking points are strictly for internal morning briefings and face-to-face / telephone discussions.
-  3. **ZERO `$` dollar signs** anywhere in prose or JSON — always write `USD` (e.g., `USD 3,700`, `USD 4,300`) and `HKD`.
+  3. **ZERO `$` dollar signs** anywhere in prose or JSON — always write `USD` (e.g., `USD 3,700`, `USD 4,300`), `HKD`, and **`S-NEER`** for the Singapore dollar nominal effective exchange rate (NEVER `S$NEER`).
   4. **NO macro scenario probabilities** (no soft-landing / no-landing / recession percentages).
-  5. **Priority #1 Authority = Standard Chartered CIO House View** (Daily Navigator + Market Watch + Official Global Market Outlook 3M & 12M targets). Always cite SC's exact official **3M & 12M target prices** for every currency, Gold, and WTI from `market_summary.json -> sc_house_view.targets`! External Tier-1 bank quotes (`Goldman Sachs`, `MUFG`, `ING`, `Rabobank`, `BNY`, `UOB`, `OCBC`, `TD Securities`, `BBH`, `Pepperstone`, `Monex`, etc.) serve as named market-consensus commentary.
-  6. **Warm Ivory Editorial Light Mode ONLY** (`#faf9f5` canvas + `#ffffff` cards + `Noto Serif TC` headlines in HTML; structured Private Bank Editorial styling in `.docx`, Google Doc, Canva, and Gmail HTML draft) — enforced automatically by `assets/template.html`, `scripts/build_docx.py`, and `scripts/publish_workspace.py` (NO Spot FX Risk Calculator section).
+  5. **嚴禁模擬 K 線（NO SYNTHETIC OHLCV CHARTS — FAIL-CLOSED）**: All 12 assets' 130-day OHLCV candlestick charts MUST come **100% from real live data fetched by `fetch_fx_data.py`**. If offline, network/DNS failure, or missing real bars occur, **STOP and report the error immediately** — NEVER fabricate, smooth, or simulate price paths (`build_presentation.py` enforces this fail-closed).
+  6. **經濟日曆嚴格校準（STRICT CHINESE WEEKDAYS & ZERO PAST/FUTURE DUPLICATION）**: Every calendar date MUST use **Chinese weekday format** (e.g., `12/26(六)`, `12/31(四)`) — **NEVER** English weekdays like `(Sun)` or `(Tue)`. Already-released indicators belong ONLY in `past_48_72h` and MUST NEVER be duplicated into `next_7d`.
+  7. **渣打官方目標價逐字對齊（EXACT VERBATIM SC TARGETS）**: Priority #1 Authority = Standard Chartered CIO House View (Daily Navigator + Market Watch + Official Global Market Outlook 3M & 12M targets). Every 3M & 12M target on Page 0 and inside all 12 asset cards MUST match `market_data.json -> sc_house_view.targets` **verbatim** — NEVER estimate from memory or reuse stale numbers. External Tier-1 bank quotes (`Goldman Sachs`, `MUFG`, `ING`, `Rabobank`, `BNY`, `UOB`, `OCBC`, `TD Securities`, `BBH`, `Pepperstone`, `Monex`, etc.) serve as named market-consensus commentary.
+  8. **Warm Ivory Editorial Light Mode ONLY** (`#faf9f5` canvas + `#ffffff` cards + `Noto Serif TC` headlines in HTML; structured Private Bank Editorial styling in `.docx`, Google Doc, Canva, and Gmail HTML draft) — enforced automatically by `assets/template.html`, `scripts/build_docx.py`, and `scripts/publish_workspace.py` (NO Spot FX Risk Calculator section).
 
 ## Exact Execution Steps (Every Morning Run)
 
@@ -29,6 +31,7 @@ Run:
 ```bash
 python3 <scratch>/fetch_fx_data.py --out-dir <scratch>/out
 ```
+If `fetch_fx_data.py` fails (DNS/network/offline) or returns fewer than all 12 real OHLCV candlestick series, **STOP and report the error** — NEVER synthesize or smooth chart prices.
 This produces:
 - `<scratch>/out/market_data.json` (full data + official SC 3M/12M targets + 130-day real OHLCV/SMA/RSI arrays + `news[*].image_url` authentic wire news photos)
 - `<scratch>/out/market_summary.json` (compact summary without chart arrays — read this file!)
@@ -61,7 +64,7 @@ Write `<scratch>/out/analysis.json` matching the Editorial Briefing Dossier 5-se
 - `central_banks`: Array of 7–9 rows (Fed, ECB, BoJ, BoE, RBA, RBNZ, BoC, SNB, PBoC) with `{ bank, short_code, rate, rate_num (number), filter_group ("hawk"|"hold"), stance, stance_tone, macro_context, pricing, sc_implication }` (use `**bold**` key figures/actions).
 - `cb_conclusions`: Array of 3 rich institutional bullets on central bank policy divergence & capital flows (with `**bold**` takeaways).
 - `geopolitics`: `{ section_title, section_deck, events: [{ pill, meta, title, photo_url, photo_query, photo_theme, photo_credit, bullets: [3 bullets with **bold** facts], impacts: [{title, text (with **bold** asset impact)} x3] } x2] }`.
-- `calendar`: `{ liquidity_note, past_48_72h: [{time, ccy, impact, event, values, impact_note}], next_7d: [{time, ccy, impact, event, values, watch_note}] }` (with `**bold**` key notes).
+- `calendar`: `{ liquidity_note, past_48_72h: [{time, ccy, impact, event, values, impact_note}], next_7d: [{time, ccy, impact, event, values, watch_note}] }` (with `**bold**` key notes; **EVERY `time` MUST use Chinese weekday format like `12/26(六)`、`12/31(四)` — NEVER English `(Sun)`/`(Tue)`**; already-released data goes ONLY in `past_48_72h` and MUST NEVER repeat in `next_7d`).
 
 ### Step 5: Compile HTML Dossier + Detailed NotebookLM/Gemini Word Document (.docx)
 1. Compile the Warm Ivory Editorial Briefing Dossier HTML:
