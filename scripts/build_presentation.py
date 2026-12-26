@@ -42,7 +42,8 @@ KEYWORD_SYNONYMS = [
 
 def sanitize(obj):
     if isinstance(obj, str):
-        return obj.replace("$", "USD ")
+        s = re.sub(r"S\$NEER", "S-NEER", obj, flags=re.I)
+        return s.replace("$", "USD ")
     if isinstance(obj, list):
         return [sanitize(x) for x in obj]
     if isinstance(obj, dict):
@@ -181,7 +182,7 @@ def main():
     with open(args.market, encoding="utf-8") as f:
         market = sanitize(json.load(f))
     with open(args.analysis, encoding="utf-8") as f:
-        analysis = sanitize(json.load(f))
+        analysis = json.load(f)
     with open(args.template, encoding="utf-8") as f:
         tpl = f.read()
 
