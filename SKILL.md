@@ -1,0 +1,117 @@
+---
+name: sc-fx-morning-briefing
+description: Automated Standard Chartered Hong Kong Treasury Specialist (TS) morning FX briefing generator for Relationship Managers (RM), running Mon–Sun daily. Fetches live SC Daily Navigator, SC Global Market Outlook official 3M & 12M FX/commodity targets, real 6-month daily OHLCV + SMA20/50/100/RSI for 13 assets, US Treasury nominal & TIPS real yields, HKMA HIBOR, CFTC COT, HKT calendar, and Tier-1 bank news with wire photos; compiles a Warm Ivory Editorial HTML Dossier and NotebookLM-ready Word Document (.docx); generates a high-design Canva presentation when Canva MCP is available; and publishes automatically to Google Drive (native Google Doc for NotebookLM direct import + HTML archive), Google Sheets (persistent SC target & Top 3 Long/Short strategy track record), and Gmail (formatted HTML morning briefing draft).
+---
+
+# Standard Chartered HK TS Morning FX Briefing (Automated Pipeline)
+
+## Target Audience & Persona
+- **Audience**: Hong Kong Bank **Relationship Managers (RM) ONLY** (never mention Branch Manager / BM).
+- **Schedule**: Runs **Monday–Sunday daily at 06:25 HKT** (ready before 06:30 HKT). On Saturday/Sunday when spot FX markets are closed, anchor prices to the latest Friday NY close, label clearly as `週末週度覆盤與下週開市前瞻`, and focus on weekly catalysts & Monday–Friday upcoming calendar.
+- **Language**: Natural, institutional **Hong Kong Traditional Chinese / Cantonese (香港繁體中文)** — crisp internal morning briefing & face-to-face meeting tone.
+- **Compliance Red Lines (MANDATORY — ZERO EXCEPTIONS)**:
+  1. **100% Spot FX ONLY (`純現貨外幣買賣`)** — NEVER mention `DCI`, `Accumulator`, `Decumulator`, `ELN`, `雙貨幣`, `累沽`, `累購`, or FX options anywhere.
+  2. **ZERO WhatsApp / WeChat (`嚴禁出現 WhatsApp / WeChat / 微信`)** — bank policy strictly forbids suggesting messaging-app client pitches. All RM talking points are strictly for internal morning briefings and face-to-face / telephone discussions.
+  3. **ZERO `$` dollar signs** anywhere in prose or JSON — always write `USD` (e.g., `USD 3,700`, `USD 4,300`) and `HKD`.
+  4. **NO macro scenario probabilities** (no soft-landing / no-landing / recession percentages).
+  5. **Priority #1 Authority = Standard Chartered CIO House View** (Daily Navigator + Market Watch + Official Global Market Outlook 3M & 12M targets). Always cite SC's exact official **3M & 12M target prices** for every currency, Gold, and WTI from `market_summary.json -> sc_house_view.targets`! External Tier-1 bank quotes (`Goldman Sachs`, `MUFG`, `ING`, `Rabobank`, `BNY`, `UOB`, `OCBC`, `TD Securities`, `BBH`, `Pepperstone`, `Monex`, etc.) serve as named market-consensus commentary.
+  6. **Warm Ivory Editorial Light Mode ONLY** (`#faf9f5` canvas + `#ffffff` cards + `Noto Serif TC` headlines in HTML; structured Private Bank Editorial styling in `.docx`, Google Doc, Canva, and Gmail HTML draft) — enforced automatically by `assets/template.html`, `scripts/build_docx.py`, and `scripts/publish_workspace.py` (NO Spot FX Risk Calculator section).
+
+## Exact Execution Steps (Every Morning Run)
+
+### Step 1: Retrieve Bundled Files
+Call `get_skill_resources` for `sc-fx-morning-briefing` with:
+`["scripts/fetch_fx_data.py", "scripts/build_presentation.py", "scripts/build_docx.py", "scripts/publish_workspace.py", "assets/template.html"]`
+Write them into your conversation's scratch directory (e.g., `<Artifact Directory Path>/scratch/sc_fx/`). Do NOT place a large banner image on page 1.
+
+### Step 2: Fetch Live Data + Official SC 3M/12M Targets + 6M Real Candlesticks + Wire Photo URLs + Upload Drive Backup
+Run:
+```bash
+python3 <scratch>/fetch_fx_data.py --out-dir <scratch>/out --upload
+```
+This produces:
+- `<scratch>/out/market_data.json` (full data + official SC 3M/12M targets + 130-day real OHLCV/SMA/RSI arrays + `news[*].image_url` authentic wire news photos)
+- `<scratch>/out/market_summary.json` (compact summary without chart arrays — read this file!)
+- `<scratch>/out/FX_Briefing_YYYYMMDD.txt` (includes PART 0 SC 3M/12M target table; automatically uploaded to the user's Google Drive via webhook!)
+
+### Step 3: Supplement SC House View & Tier-1 Bank Quotes (if needed)
+- Read `<scratch>/out/market_summary.json`.
+- Verify `sc_house_view.daily_navigator`, `sc_house_view.market_watch`, and `sc_house_view.targets.items` (all 12 assets' official SC 3M & 12M targets).
+- If Daily Navigator is older than 2 business days or extra named Tier-1 investment bank quotes are needed for today's top movers, run 1–2 quick `google_search` queries.
+
+### Step 4: Write Deep Institutional Analysis (`<scratch>/out/analysis.json`)
+Write `<scratch>/out/analysis.json` matching the Editorial Briefing Dossier 5-section schema (**100% Hong Kong Traditional Chinese — ZERO English prose leaks in tables or cards**, ZERO `$`, ZERO DCI/options, ZERO WhatsApp/WeChat):
+- **MANDATORY KEY-TERM BOLDING RULE (`**重點字眼**` ACROSS ALL SECTIONS `00`–`05`)**:
+  - Wrap the **2–3 most important key phrases, event conclusions, policy actions, or target numbers** in every prose bullet/cell across **ALL sections** (`cover.subheadline`, `cover.rm_briefing_pillars`, `cover.live_catalysts[*].impact`, `cover.top_ideas[*].desc`, `slide1_drivers`, `assets[*].sc_table_stance`, `assets[*].live_event`, `assets[*].live_impact`, `assets[*].rm_selling_points`, `assets[*].dual_strategy`, `assets[*].risk_note`, `central_banks`, `cb_conclusions`, `geopolitics`, `calendar`) using `**...**` (e.g., `**東京核心 CPI 破 3.1%**`、`**渣打 3M 目標 157 / 12M 151**`、`**162 干預警戒區**`). Keep bolding selective (~20–30% of text) so key points jump out cleanly at a glance!
+- **STRICT 1-TO-1 EVENT PHOTO RELEVANCE RULE (`photo_url` / `photo_query` / `photo_theme`)**:
+  - Every photo on `cover.live_catalysts` (3 cards) and `geopolitics.events` (2 cards) MUST depict the **exact person, central bank, bilateral flags, semiconductor/commodity, or event** described in that card — NEVER generic unrelated shipping boats and NEVER `investinglive.com` / `forexlive.com` AI cartoons or English text-overlay graphics!
+  - First pick the exact matching article's `image_url` from `market_summary.json -> news` (`CnYes` `cimg.cnyes.cool`, `CNBC` `image.cnbcfm.com`, `ING` `think.ing.com/uploads/hero`, `ActionFX`), and make sure all 5 cards use **5 distinct photos**. Also set a precise `photo_query` (exact English Wikipedia article title), `photo_theme`, and an accurate Chinese `photo_credit` caption describing the exact scene!
+- `cover`: `{ headline, subheadline, rm_briefing_pillars: [3 concise numbered morning-briefing bullets with **bold** takeaways], rm_briefing_summary, live_catalysts: [{tag, ccy, event, impact, photo_url, photo_query, photo_theme, photo_credit} x3], top_ideas: [{dir ("LONG"|"SHORT"), pair, asset_key, horizon, title, desc} x3], sc_house_summary: [3-4 bullets citing SC official 3M/12M targets] }`
+- `slide1_drivers`: Object mapping `"EUR","GBP","AUD","NZD","JPY","CAD","CHF","SGD","CNH"` to concise **pure 24H objective market event & driver** strings with `**bold**` key drivers (NO House View in Section 01 rightmost column).
+- `assets`: Array of **exact 12 objects** in order (`DXY`, `EUR`, `GBP`, `JPY` [pure USD/JPY spot], `AUD`, `NZD`, `CAD`, `CHF`, `SGD`, `CNH`, `Gold`, `WTI`). Designed for **true zero-scroll one-page viewing** (39% compact 2-panel Candlestick+RSI chart left : 61% event-driven RM pitch + two-way Long/Short strategy right!).
+  - **CRITICAL CONTENT RULE FOR `rm_selling_points` (EVENT-DRIVEN RM PITCH — MINIMAL TECHNICAL JARGON, ZERO RETAIL FLUFF!)**:
+    - NEVER write generic retail filler like "適合遊日／留學／置業／北上消費換匯剛需"!
+    - **DO NOT overload `rm_selling_points` with technical-indicator jargon** (`SMA20/50/100`, `MACD`, `RSI`, `ATR`). RM pitches clients using **EVENTS, STORIES, CENTRAL BANK DECISIONS, MACRO CATALYSTS, & SC HOUSE VIEW**:
+    1. **Point 1 (即時重磅事件切入)** — freshest 24–72H real-world event, data surprise, or policymaker speech (with `**bold**` core event).
+    2. **Point 2 (央行博弈與渣打 3M/12M 故事線)** — macro/central-bank policy divergence + fundamentals backing SC's official 3M & 12M target price (with `**bold**` targets & policy hook).
+    3. **Point 3 (下個焦點事件日程與提早部署理由)** — concrete upcoming 1–4 week catalyst + at most 1–2 memorable round-number levels (with `**bold**` date/event & level).
+  - **TWO-WAY LONG & SHORT STRATEGY (`dual_strategy`)**: Every asset MUST include BOTH directions for pure Spot FX trading:
+    - `primary`: `{ badge ("LONG ..."|"SHORT ..."), side ("BUY"|"SELL"), trigger (with **bold** key trigger), levels ("入場 / 目標 / 止蝕") }`
+    - `tactical`: `{ badge ("SHORT ..."|"LONG ..."), side ("SELL"|"BUY"), trigger (with **bold** counter-event), levels ("觸發 / 短線目標 / 止蝕") }`
+  - Schema per asset: `{ key, tab, title, chart_label, sc_table_stance (concise Traditional Chinese official SC stance with **bold** core point for Page 0 table — ZERO English!), sc_view_label, sc_short_tag, sc_tone ("bull"|"bear"|"neut"|"info"), extra_metric_label, extra_metric_val, live_event, live_impact, rm_selling_points: [3 event-driven RM pitch points], dual_strategy: { primary, tactical }, card2_views: [2 crisp bullets citing SC CIO + named Tier-1 banks], risk_note: "1 concise event-driven risk & key round-number watch level" }`
+- `central_banks`: Array of 7–9 rows (Fed, ECB, BoJ, BoE, RBA, RBNZ, BoC, SNB, PBoC) with `{ bank, short_code, rate, rate_num (number), filter_group ("hawk"|"hold"), stance, stance_tone, macro_context, pricing, sc_implication }` (use `**bold**` key figures/actions).
+- `cb_conclusions`: Array of 3 rich institutional bullets on central bank policy divergence & capital flows (with `**bold**` takeaways).
+- `geopolitics`: `{ section_title, section_deck, events: [{ pill, meta, title, photo_url, photo_query, photo_theme, photo_credit, bullets: [3 bullets with **bold** facts], impacts: [{title, text (with **bold** asset impact)} x3] } x2] }`.
+- `calendar`: `{ liquidity_note, past_48_72h: [{time, ccy, impact, event, values, impact_note}], next_7d: [{time, ccy, impact, event, values, watch_note}] }` (with `**bold**` key notes).
+
+### Step 5: Compile HTML Dossier + Detailed NotebookLM/Gemini Word Document (.docx)
+1. Compile the Warm Ivory Editorial Briefing Dossier HTML:
+```bash
+python3 <scratch>/build_presentation.py \
+  --market <scratch>/out/market_data.json \
+  --analysis <scratch>/out/analysis.json \
+  --template <scratch>/template.html \
+  --out <Artifact Directory Path>/ts_fx_morning_briefing_YYYYMMDD.html
+```
+Verify `BUILT_OK ... photos=5 ... compliance=PASS`.
+
+2. Ensure `python-docx` is installed (`python3 -c "import docx" 2>/dev/null || python3 -m pip install -q python-docx`) and compile the **Detailed NotebookLM / Gemini Word Document (`.docx`)**:
+```bash
+python3 <scratch>/build_docx.py \
+  --market <scratch>/out/market_data.json \
+  --analysis <scratch>/out/analysis.json \
+  --out <Artifact Directory Path>/ts_fx_morning_briefing_YYYYMMDD.docx
+```
+Verify `DOCX_BUILT_OK ... compliance=PASS`.
+
+### Step 6: Generate High-Design Canva Presentation (When Canva MCP Tools Are Available)
+- Check your active tool list for Canva MCP tools (e.g., `create-design` / `get-create-design-async-job`; follow `/opt/antigravity/plugins/canva/skills/canva-agent-guide/SKILL.md`).
+- If available, invoke `create-design` to design a **10-page 16:9 Private Bank Editorial Presentation** (`design_type`: presentation) in **Hong Kong Traditional Chinese** with Warm Ivory (`#FAF9F5`) background, Deep Petrol (`#1F4E5F`) headings, clean KPI cards, SC 3M/12M target table, Top 3 Long/Short Spot FX ideas, Top 3 focus currencies, G8 central bank matrix, geopolitics transmission, and HKT calendar (100% Spot FX ONLY, ZERO forbidden terms, ZERO `$`, footer `Standard Chartered | 僅限內部使用 Strictly for internal use only`).
+- Poll `get-create-design-async-job` if async and capture the Canva edit/view URL (`CANVA_URL`). If Canva tools are unavailable or fail, leave `CANVA_URL=""` and proceed cleanly.
+
+### Step 7: Publish to Google Drive, Native Google Doc (NotebookLM Ready), Google Sheets Tracker & Gmail Draft
+Run:
+```bash
+python3 <scratch>/publish_workspace.py \
+  --market <scratch>/out/market_data.json \
+  --analysis <scratch>/out/analysis.json \
+  --docx <Artifact Directory Path>/ts_fx_morning_briefing_YYYYMMDD.docx \
+  --html <Artifact Directory Path>/ts_fx_morning_briefing_YYYYMMDD.html \
+  --out-manifest <scratch>/out/workspace_links.json \
+  --canva-url "${CANVA_URL:-}"
+```
+This automatically:
+1. Uploads today's `.docx` into Google Drive folder `SC_FX_Morning_Briefing` as a **native Google Doc** (`SC_FX_晨會簡報底稿_YYYYMMDD`) ready for direct zero-upload import in NotebookLM, plus archives the `.html` dossier.
+2. Appends today's 12 assets' SC 3M/12M snapshot and Top 3 Long/Short ideas into persistent Google Sheet **`SC HK TS FX 每日策略與渣打目標追蹤表`**, and automatically updates prior open strategies' latest spot & directional P&L!
+3. Creates a Warm Ivory styled HTML **Gmail Draft** in the user's mailbox with clickable action links to today's Google Doc, Canva Deck (if generated), Google Sheet Tracker, Drive Folder, 30-sec 3 pillars, and Top 3 Long/Short table.
+Verify `WORKSPACE_PUBLISHED_OK ... compliance=PASS` and read `<scratch>/out/workspace_links.json`.
+
+### Step 8: Deliver Concise Hong Kong Cantonese Morning Summary
+Reply concisely in Hong Kong Cantonese with:
+1. Clickable links to:
+   - **Native Google Doc** (`doc_url` — NotebookLM 直連免上傳)
+   - **Canva 高顏值簡報** (`canva_url`, if generated)
+   - **Google Sheets 每日策略戰績與渣打目標表** (`sheet_url`)
+   - **Google Drive 歸檔資料夾** (`folder_url`) & **Gmail 晨會草稿已就緒** confirmation
+   - Local **HTML 互動簡報** (`ts_fx_morning_briefing_YYYYMMDD.html`) & **Word `.docx`** (`ts_fx_morning_briefing_YYYYMMDD.docx`)
+2. Synced SC Daily Navigator & SC 3M/12M Target table dates + today's **30-second internal morning briefing summary** + Top 3 Long/Short event highlights (ZERO WhatsApp/WeChat, ZERO DCI, ZERO `$`).

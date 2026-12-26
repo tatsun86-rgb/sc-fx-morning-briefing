@@ -1,0 +1,545 @@
+#!/usr/bin/env python3
+"""
+Standard Chartered HK TS Morning FX Briefing — Google Workspace Publisher
+Publishes daily outputs to:
+  1. Google Drive folder `SC_FX_Morning_Briefing`
+  2. Native Google Doc (converted from .docx so NotebookLM imports directly with 0 manual upload)
+  3. HTML archive in Drive
+  4. Persistent Google Sheet tracker (`SC HK TS FX 每日策略與渣打目標追蹤表`) with 2 tabs:
+       - `SC目標與每日快照` (12 assets daily snapshot + SC 3M/12M targets)
+       - `Top3策略覆盤戰績` (daily Top 3 Long/Short ideas + live spot track-record updater)
+  5. Formatted HTML Gmail Draft ready before 06:30 HKT (safe in unattended scheduled runs)
+
+Usage:
+  python3 publish_workspace.py \
+    --market market_data.json \
+    --analysis analysis.json \
+    --docx ts_fx_morning_briefing_YYYYMMDD.docx \
+    --html ts_fx_morning_briefing_YYYYMMDD.html \
+    --out-manifest workspace_links.json \
+    [--live-url https://...] \
+    [--canva-url https://...]
+"""
+import argparse, json, os, re, subprocess, sys, tempfile, time
+
+FOLDER_NAME = "SC_FX_Morning_Briefing"
+SHEET_TITLE = "SC HK TS FX 每日策略與渣打目標追蹤表"
+TAB_SNAP = "SC目標與每日快照"
+TAB_TRACK = "Top3策略覆盤戰績"
+
+PAIR_META = {
+    "DXY":  {"pair": "DXY 美元指數", "zh": "美元指數", "inv": False},
+    "EUR":  {"pair": "EUR/USD",     "zh": "歐元",     "inv": False},
+    "GBP":  {"pair": "GBP/USD",     "zh": "英鎊",     "inv": False},
+    "JPY":  {"pair": "USD/JPY",     "zh": "日圓",     "inv": True},
+    "AUD":  {"pair": "AUD/USD",     "zh": "澳元",     "inv": False},
+    "NZD":  {"pair": "NZD/USD",     "zh": "紐元",     "inv": False},
+    "CAD":  {"pair": "USD/CAD",     "zh": "加元",     "inv": True},
+    "CHF":  {"pair": "USD/CHF",     "zh": "瑞郎",     "inv": True},
+    "SGD":  {"pair": "USD/SGD",     "zh": "坡元",     "inv": True},
+    "CNH":  {"pair": "USD/CNH",     "zh": "離岸人幣", "inv": True},
+    "Gold": {"pair": "XAU/USD 黃金", "zh": "黃金",     "inv": False},
+    "WTI":  {"pair": "WTI 原油",     "zh": "WTI 原油", "inv": False},
+}
+
+FORBIDDEN_TERMS = [
+    "Branch Manager", "DCI", "Accumulator", "Decumulator", "ELN",
+    "雙貨幣", "累沽", "累購", "WhatsApp", "WeChat", "微信", "FX option"
+]
+
+def run_cli(cmd, retries=4, base_sleep=12):
+    for attempt in range(1, retries + 1):
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode == 0:
+            return res.stdout.strip()
+        err = (res.stderr or "") + "\n" + (res.stdout or "")
+        if any(k in err for k in ("RATE_LIMIT_EXCEEDED", "rateLimitExceeded", "429", "Quota exceeded")):
+            if attempt < retries:
+                wait_s = base_sleep * attempt
+                print(f"[retry {attempt}/{retries}] Rate limit hit on {cmd[0]}; sleeping {wait_s}s...", file=sys.stderr)
+                time.sleep(wait_s)
+                continue
+        raise RuntimeError(f"Command failed ({res.returncode}): {' '.join(cmd)}\n{err.strip()}")
+
+def strip_md(s):
+    return re.sub(r"\*\*([^*]+)\*\*", r"\1", str(s or ""))
+
+def md_to_html_bold(s):
+    import html as _h
+    esc = _h.escape(str(s or ""))
+    esc = re.sub(r"\*\*([^*]+)\*\*", r"<strong style='color:#181A1F'>\1</strong>", esc)
+    esc = re.sub(r"(【[^】]+】)", r"<strong style='color:#1F4E5F'>\1</strong>", esc)
+    return esc
+
+def fmt_pct(v):
+    if v is None:
+        return "--"
+    return f"{'+' if v > 0 else ''}{v:.2f}%"
+
+def get_asset_market(market, key):
+    if key == "DXY":
+        return (market.get("anchors") or {}).get("DXY") or {}
+    if key in ("Gold", "WTI"):
+        return (market.get("commodities") or {}).get(key) or {}
+    return (market.get("fx") or {}).get(key) or {}
+
+def calc_implied_12m(key, spot, t12m_str):
+    if spot is None or not t12m_str:
+        return None
+    m = re.search(r"[0-9][0-9,.]*", str(t12m_str))
+    if not m:
+        return None
+    num = float(m.group(0).replace(",", ""))
+    if not num:
+        return None
+    meta = PAIR_META.get(key) or {}
+    pct = ((spot - num) / num * 100.0) if meta.get("inv") else ((num - spot) / spot * 100.0)
+    pref = (meta.get("zh", "") + " ") if meta.get("inv") else ""
+    return pct, f"{pref}{'+' if pct > 0 else ''}{pct:.1f}%"
+
+def get_sc_dir_label(key, stance_text):
+    st = strip_md(stance_text)
+    if key == "DXY": return "中線回落"
+    if key == "WTI": return "看淡油價"
+    if key == "Gold" or "中性" in st: return "中性配置"
+    if key in ("CHF", "SGD"): return "短穩中升"
+    if key == "NZD": return "商品首選"
+    if "看好" in st or "建設性" in st: return "中線看升"
+    return "渣打觀點"
+
+def parse_id_from_output(out):
+    # Try JSON first
+    try:
+        j = json.loads(out)
+        if isinstance(j, dict):
+            for k in ("id", "fileId", "spreadsheetId", "documentId"):
+                if j.get(k):
+                    return j[k]
+        elif isinstance(j, list) and j and isinstance(j[0], dict) and j[0].get("id"):
+            return j[0]["id"]
+    except Exception:
+        pass
+    # Regex fallback for ID: ... or /d/<ID>/ or /folders/<ID>
+    for pat in (
+        r"/document/d/([a-zA-Z0-9_-]{20,})",
+        r"/spreadsheets/d/([a-zA-Z0-9_-]{20,})",
+        r"/folders/([a-zA-Z0-9_-]{15,})",
+        r"/file/d/([a-zA-Z0-9_-]{20,})",
+        r"(?:ID|Id|id)[\s:=]+([a-zA-Z0-9_-]{15,})",
+    ):
+        m = re.search(pat, out)
+        if m:
+            return m.group(1)
+    return None
+
+def ensure_drive_folder():
+    out = run_cli(["gdrive", "readonly", "search", "--name-exact", FOLDER_NAME, "--type", "folder", "--json"])
+    items = json.loads(out) if out else []
+    for it in items:
+        if it.get("name") == FOLDER_NAME and not it.get("trashed"):
+            return it["id"]
+    out = run_cli(["gdrive", "mutate", "mkdir", FOLDER_NAME, "--json"])
+    fid = parse_id_from_output(out)
+    if not fid:
+        raise RuntimeError(f"Could not parse folder ID from: {out}")
+    return fid
+
+def upload_or_update_drive(local_path, target_name, folder_id, mime_type=None):
+    # Search existing inside folder
+    out = run_cli(["gdrive", "readonly", "search", "--parent-id", folder_id, "--name-exact", target_name, "--json"])
+    items = json.loads(out) if out else []
+    existing_id = None
+    for it in items:
+        if not it.get("trashed"):
+            existing_id = it.get("id")
+            break
+
+    # Copy to temp path with desired exact filename so Drive picks up clean name
+    with tempfile.TemporaryDirectory() as td:
+        ext = os.path.splitext(local_path)[1]
+        clean_file = os.path.join(td, target_name if (not mime_type and target_name.endswith(ext)) else (target_name + ext if mime_type else target_name))
+        with open(local_path, "rb") as src, open(clean_file, "wb") as dst:
+            dst.write(src.read())
+
+        if existing_id:
+            cmd = ["gdrive", "mutate", "update", existing_id, clean_file]
+            if mime_type:
+                cmd += ["--mime-type", mime_type]
+            run_cli(cmd)
+            return existing_id
+        else:
+            cmd = ["gdrive", "mutate", "upload", clean_file, "--parent", folder_id, "--json"]
+            if mime_type:
+                cmd += ["--mime-type", mime_type]
+            uout = run_cli(cmd)
+            fid = parse_id_from_output(uout)
+            if not fid:
+                raise RuntimeError(f"Could not parse uploaded file ID from: {uout}")
+            # Ensure exact title without extension for native Google Docs
+            if mime_type == "application/vnd.google-apps.document":
+                try:
+                    run_cli(["gdrive", "mutate", "rename", fid, target_name])
+                except Exception:
+                    pass
+            return fid
+
+def ensure_and_update_sheet(market, analysis, folder_id, date_iso):
+    out = run_cli(["gdrive", "readonly", "search", "--name-exact", SHEET_TITLE, "--type", "spreadsheet", "--json"])
+    items = json.loads(out) if out else []
+    sheet_id = None
+    for it in items:
+        if not it.get("trashed"):
+            sheet_id = it.get("id")
+            break
+
+    newly_created = False
+    if not sheet_id:
+        cout = run_cli(["gsheets", "mutate", "create", "--title", SHEET_TITLE])
+        sheet_id = parse_id_from_output(cout)
+        if not sheet_id:
+            raise RuntimeError(f"Could not parse spreadsheet ID from: {cout}")
+        newly_created = True
+        try:
+            run_cli(["gdrive", "mutate", "mv", sheet_id, folder_id])
+        except Exception as e:
+            print(f"[warn] Could not move sheet into folder: {e}", file=sys.stderr)
+
+        # Rename default sheet (id 0) and add second tab
+        run_cli(["gsheets", "mutate", "rename-sheet", sheet_id, "--sheet-id", "0", "--title", TAB_SNAP])
+        run_cli(["gsheets", "mutate", "add-sheet", sheet_id, "--title", TAB_TRACK])
+
+        # Write headers via batch JSON
+        headers_ops = [
+            {"op": "write", "range": f"'{TAB_SNAP}'!A1", "data": [[
+                "日期", "資產 / 貨幣對", "最新現價", "1日升跌", "5日升跌",
+                "渣打 3M 目標", "渣打 12M 目標", "12M 實質空間", "渣打方向", "CIO 核心觀點"
+            ]]},
+            {"op": "write", "range": f"'{TAB_TRACK}'!A1", "data": [[
+                "日期", "方向", "貨幣對", "部署週期", "策略主題",
+                "開倉現價", "入場 / 目標 / 止蝕", "最新追蹤現價", "最新表現備註"
+            ]]},
+        ]
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as tf:
+            json.dump(headers_ops, tf, ensure_ascii=False)
+            tf_path = tf.name
+        try:
+            run_cli(["gsheets", "mutate", "batch", sheet_id, "-f", tf_path])
+        finally:
+            os.unlink(tf_path)
+
+        # Style headers on both tabs
+        slist_out = run_cli(["gsheets", "readonly", "list-sheets", sheet_id, "--json"])
+        slist = json.loads(slist_out) if slist_out else []
+        for sh in slist:
+            sid = str(sh.get("sheetId", sh.get("id", 0)))
+            cols = 10 if sh.get("title") == TAB_SNAP else 9
+            run_cli([
+                "gsheets", "mutate", "format", sheet_id,
+                "--sheet-id", sid, "--start-row", "0", "--end-row", "1",
+                "--start-col", "0", "--end-col", str(cols),
+                "--bold", "--bg-color", "#1F4E5F", "--fg-color", "#FFFFFF", "--align", "CENTER"
+            ])
+            run_cli(["gsheets", "mutate", "freeze", sheet_id, "--sheet-id", sid, "--rows", "1"])
+
+    # Check if today's date already exists in Tab 1 & Tab 2
+    snap_existing = run_cli(["gsheets", "readonly", "read", sheet_id, f"'{TAB_SNAP}'!A1:A500", "--json"])
+    snap_dates = {r[0] for r in (json.loads(snap_existing) if snap_existing else []) if r}
+
+    track_existing_raw = run_cli(["gsheets", "readonly", "read", sheet_id, f"'{TAB_TRACK}'!A1:I200", "--json"])
+    track_rows = json.loads(track_existing_raw) if track_existing_raw else []
+    track_dates = {r[0] for r in track_rows[1:] if r}
+
+    tg_items = (((market.get("sc_house_view") or {}).get("targets") or {}).get("items") or {})
+    assets = analysis.get("assets") or []
+    asset_by_key = {a["key"]: a for a in assets}
+    cov = analysis.get("cover") or {}
+
+    batch_ops = []
+
+    # 1) Append today's 12 asset snapshots if not already logged
+    if date_iso not in snap_dates:
+        order = ["DXY", "EUR", "GBP", "JPY", "AUD", "NZD", "CAD", "CHF", "SGD", "CNH", "Gold", "WTI"]
+        rows1 = []
+        for k in order:
+            if k not in tg_items:
+                continue
+            tg = tg_items[k]
+            md = get_asset_market(market, k)
+            pm = PAIR_META[k]
+            dec = int(md.get("dec", 2))
+            spot_v = md.get("spot")
+            sp = f"USD {spot_v:,.{dec}f}" if (spot_v is not None and k in ("Gold", "WTI")) else (f"{spot_v:.{dec}f}" if spot_v is not None else "--")
+            a = asset_by_key.get(k) or {}
+            stance_zh = strip_md(a.get("sc_table_stance") or tg.get("stance", ""))
+            imp = calc_implied_12m(k, spot_v, tg.get("t12m"))
+            rows1.append([
+                date_iso, pm["pair"], sp, fmt_pct(md.get("c1")), fmt_pct(md.get("c5")),
+                str(tg.get("t3m", "--")), str(tg.get("t12m", "--")),
+                imp[1] if imp else "--", get_sc_dir_label(k, stance_zh), stance_zh
+            ])
+        if rows1:
+            batch_ops.append({"op": "append", "range": f"'{TAB_SNAP}'!A1", "data": rows1})
+
+    # 2) Update live spot & performance notes for prior rows in Tab 2
+    pair_to_key = {v["pair"]: k for k, v in PAIR_META.items()}
+    for ridx, row in enumerate(track_rows[1:], start=2):
+        if len(row) < 6:
+            continue
+        r_date, r_dir, r_pair = row[0], row[1], row[2]
+        if r_date == date_iso:
+            continue
+        # Match asset key
+        matched_k = None
+        for k, pm in PAIR_META.items():
+            if pm["pair"] in r_pair or k in r_pair:
+                matched_k = k
+                break
+        if not matched_k:
+            continue
+        md = get_asset_market(market, matched_k)
+        cur_spot = md.get("spot")
+        if cur_spot is None:
+            continue
+        m_num = re.search(r"[0-9][0-9,.]*", str(row[5]))
+        if not m_num:
+            continue
+        entry_val = float(m_num.group(0).replace(",", ""))
+        if entry_val <= 0:
+            continue
+        raw_chg = (cur_spot - entry_val) / entry_val * 100.0
+        is_short = "SHORT" in str(r_dir).upper()
+        dir_pnl = -raw_chg if is_short else raw_chg
+        dec = int(md.get("dec", 2))
+        cur_s = f"USD {cur_spot:,.{dec}f}" if matched_k in ("Gold", "WTI") else f"{cur_spot:.{dec}f}"
+        note = f"方向{'獲利' if dir_pnl >= 0 else '浮虧'} {'+' if dir_pnl > 0 else ''}{dir_pnl:.2f}%（更新 {date_iso}）"
+        batch_ops.append({"op": "write", "range": f"'{TAB_TRACK}'!H{ridx}:I{ridx}", "data": [[cur_s, note]]})
+
+    # 3) Append today's Top 3 Long/Short strategies if not already logged
+    if date_iso not in track_dates:
+        rows2 = []
+        for idea in (cov.get("top_ideas") or [])[:3]:
+            ak = idea.get("asset_key", "")
+            md = get_asset_market(market, ak)
+            dec = int(md.get("dec", 2))
+            spot_v = md.get("spot")
+            sp = f"USD {spot_v:,.{dec}f}" if (spot_v is not None and ak in ("Gold", "WTI")) else (f"{spot_v:.{dec}f}" if spot_v is not None else "--")
+            a = asset_by_key.get(ak) or {}
+            pri_lvl = ((a.get("dual_strategy") or {}).get("primary") or {}).get("levels", "--")
+            rows2.append([
+                date_iso,
+                str(idea.get("dir", "")),
+                str(idea.get("pair", "")),
+                str(idea.get("horizon", "")),
+                strip_md(idea.get("title", "")),
+                sp,
+                strip_md(pri_lvl),
+                sp,
+                "今日新開倉追蹤"
+            ])
+        if rows2:
+            batch_ops.append({"op": "append", "range": f"'{TAB_TRACK}'!A1", "data": rows2})
+
+    if batch_ops:
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as tf:
+            json.dump(batch_ops, tf, ensure_ascii=False)
+            tf_path = tf.name
+        try:
+            run_cli(["gsheets", "mutate", "batch", sheet_id, "-f", tf_path])
+        finally:
+            os.unlink(tf_path)
+
+    if newly_created:
+        try:
+            slist_out = run_cli(["gsheets", "readonly", "list-sheets", sheet_id, "--json"])
+            for sh in (json.loads(slist_out) if slist_out else []):
+                sid = str(sh.get("sheetId", sh.get("id", 0)))
+                cols = 10 if sh.get("title") == TAB_SNAP else 9
+                run_cli(["gsheets", "mutate", "autosize", sheet_id, "--sheet-id", sid, "--start-col", "0", "--end-col", str(cols)])
+        except Exception:
+            pass
+
+    return sheet_id
+
+def get_primary_email():
+    out = run_cli(["gmail", "readonly", "sendas"])
+    for ln in out.splitlines():
+        m = re.search(r"([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})", ln)
+        if m and "true" in ln.lower():
+            return m.group(1)
+    for ln in out.splitlines():
+        m = re.search(r"([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})", ln)
+        if m:
+            return m.group(1)
+    raise RuntimeError(f"Could not find primary Gmail address from sendas output:\n{out}")
+
+def create_gmail_draft(market, analysis, date_iso, links):
+    to_email = get_primary_email()
+    cov = analysis.get("cover") or {}
+    dn = ((market.get("sc_house_view") or {}).get("daily_navigator") or {})
+    tg_meta = (((market.get("sc_house_view") or {}).get("targets") or {}).get("meta") or {})
+    headline = strip_md(cov.get("headline", "每日外匯晨會簡報"))
+    subject = f"[渣打香港 TS 外匯晨會] {date_iso}｜{headline}"
+
+    # Build quick-link buttons
+    btn_specs = []
+    if links.get("live_url"):
+        btn_specs.append(("🌐 互動簡報網頁（固定網址）", links["live_url"], "#1F4E5F"))
+    if links.get("doc_url"):
+        btn_specs.append(("📄 今日 Google Doc（NotebookLM 直連）", links["doc_url"], "#2B6E52"))
+    if links.get("canva_url"):
+        btn_specs.append(("🎨 今日 Canva 簡報", links["canva_url"], "#6D28D9"))
+    if links.get("sheet_url"):
+        btn_specs.append(("📊 策略戰績與目標表（Sheets）", links["sheet_url"], "#9A6700"))
+    if links.get("folder_url"):
+        btn_specs.append(("📁 Drive 每日歸檔", links["folder_url"], "#56585C"))
+
+    btns_html = " ".join(
+        f'<a href="{url}" style="display:inline-block;margin:4px 6px 4px 0;padding:8px 13px;'
+        f'background:{bg};color:#FFFFFF;text-decoration:none;border-radius:6px;font-size:13px;font-weight:bold;">{lbl}</a>'
+        for lbl, url, bg in btn_specs
+    )
+
+    pillars = cov.get("rm_briefing_pillars") or [cov.get("rm_briefing_summary", "")]
+    pillars_html = "".join(
+        f'<li style="margin:6px 0;line-height:1.6;">{md_to_html_bold(p)}</li>'
+        for p in pillars[:3]
+    )
+
+    ideas_rows_html = ""
+    for idea in (cov.get("top_ideas") or [])[:3]:
+        is_short = "SHORT" in str(idea.get("dir", "")).upper()
+        badge_bg = "#FCECEB" if is_short else "#EBF5F0"
+        badge_fg = "#B42318" if is_short else "#2B6E52"
+        ideas_rows_html += (
+            f'<tr>'
+            f'<td style="padding:9px 10px;border-bottom:1px solid #E2DFD5;white-space:nowrap;">'
+            f'<span style="background:{badge_bg};color:{badge_fg};padding:3px 8px;border-radius:4px;font-weight:bold;font-size:12px;">'
+            f'{strip_md(idea.get("dir", ""))} {strip_md(idea.get("pair", ""))}</span></td>'
+            f'<td style="padding:9px 10px;border-bottom:1px solid #E2DFD5;font-weight:bold;color:#181A1F;">{strip_md(idea.get("title", ""))}</td>'
+            f'<td style="padding:9px 10px;border-bottom:1px solid #E2DFD5;color:#2B2D33;line-height:1.5;">{md_to_html_bold(idea.get("desc", ""))}</td>'
+            f'</tr>'
+        )
+
+    body_html = f"""<!DOCTYPE html>
+<html><body style="margin:0;padding:18px;background:#FAF9F5;font-family:'Microsoft JhengHei',Arial,sans-serif;color:#2B2D33;">
+  <div style="max-width:740px;margin:0 auto;background:#FFFFFF;border:1px solid #D8D4C8;border-radius:10px;overflow:hidden;">
+    <div style="background:#1F4E5F;padding:18px 22px;color:#FFFFFF;">
+      <div style="font-size:11px;letter-spacing:1px;color:#F0C97A;font-weight:bold;">STANDARD CHARTERED HK · TREASURY SPECIALIST MORNING BRIEFING</div>
+      <h2 style="margin:6px 0 4px 0;font-size:19px;color:#FFFFFF;">{headline}</h2>
+      <div style="font-size:12px;color:#D8E8EE;">資料基準：{market.get('timestamp_hkt','')} ｜ 渣打日報：{dn.get('date','最新')} ｜ 渣打 3M/12M 目標：{tg_meta.get('date','')}</div>
+    </div>
+    <div style="padding:18px 22px;">
+      <div style="margin-bottom:16px;">{btns_html}</div>
+
+      <div style="background:#F4F3EE;border-left:4px solid #1F4E5F;padding:12px 16px;border-radius:6px;margin-bottom:18px;">
+        <div style="font-weight:bold;color:#1F4E5F;font-size:14px;margin-bottom:6px;">🎙️ 晨會 30 秒口播 3 大支柱（RM 內部專用）</div>
+        <ol style="margin:0;padding-left:20px;font-size:13.5px;">{pillars_html}</ol>
+      </div>
+
+      <div style="font-weight:bold;color:#1F4E5F;font-size:14px;margin-bottom:8px;">🎯 今日 Top 3 Long / Short 純現貨焦點策略</div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;border:1px solid #E2DFD5;margin-bottom:18px;">
+        <thead>
+          <tr style="background:#1F4E5F;color:#FFFFFF;">
+            <th style="padding:8px 10px;text-align:left;">方向 / 貨幣對</th>
+            <th style="padding:8px 10px;text-align:left;">核心主題</th>
+            <th style="padding:8px 10px;text-align:left;">事件理據與部署重點</th>
+          </tr>
+        </thead>
+        <tbody>{ideas_rows_html}</tbody>
+      </table>
+
+      <div style="font-size:11.5px;color:#56585C;border-top:1px solid #E2DFD5;padding-top:10px;line-height:1.5;">
+        <strong>Standard Chartered | 僅限內部使用 Strictly for internal use only</strong><br/>
+        本簡報僅供香港客戶經理（RM）內部晨會及面談客戶參考，僅限純現貨外幣買賣（Spot FX），不構成個人化投資要約。
+      </div>
+    </div>
+  </div>
+</body></html>"""
+
+    # Compliance self-audit
+    bad = [w for w in FORBIDDEN_TERMS if re.search(re.escape(w), body_html, re.I)]
+    if "$" in body_html:
+        bad.append("LITERAL_DOLLAR_SIGN($)")
+    if bad:
+        raise RuntimeError(f"GMAIL_COMPLIANCE_FAIL: {bad}")
+
+    with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as tf:
+        tf.write(body_html)
+        tf_path = tf.name
+    try:
+        out = run_cli([
+            "gmail", "mutate", "create-draft",
+            "--to", to_email,
+            "--subject", subject,
+            "--body-file", tf_path,
+            "--html"
+        ])
+    finally:
+        os.unlink(tf_path)
+    return to_email, out
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--market", required=True)
+    ap.add_argument("--analysis", required=True)
+    ap.add_argument("--docx", required=True)
+    ap.add_argument("--html", required=True)
+    ap.add_argument("--out-manifest", required=True)
+    ap.add_argument("--live-url", default="")
+    ap.add_argument("--canva-url", default="")
+    args = ap.parse_args()
+
+    with open(args.market, encoding="utf-8") as f:
+        market = json.load(f)
+    with open(args.analysis, encoding="utf-8") as f:
+        analysis = json.load(f)
+
+    # Extract YYYY-MM-DD / YYYYMMDD from market timestamp
+    m_dt = re.search(r"(\d{4}-\d{2}-\d{2})", str(market.get("timestamp_hkt", "")))
+    date_iso = m_dt.group(1) if m_dt else time.strftime("%Y-%m-%d")
+    date_ymd = date_iso.replace("-", "")
+
+    # 1. Google Drive folder
+    folder_id = ensure_drive_folder()
+    folder_url = f"https://drive.google.com/drive/folders/{folder_id}"
+
+    # 2. Native Google Doc (from .docx -> ready for NotebookLM direct import!)
+    doc_name = f"SC_FX_晨會簡報底稿_{date_ymd}"
+    doc_id = upload_or_update_drive(args.docx, doc_name, folder_id, mime_type="application/vnd.google-apps.document")
+    doc_url = f"https://docs.google.com/document/d/{doc_id}/edit"
+
+    # 3. Archive HTML dossier in Drive
+    html_name = f"ts_fx_morning_briefing_{date_ymd}.html"
+    html_id = upload_or_update_drive(args.html, html_name, folder_id, mime_type=None)
+    html_drive_url = f"https://drive.google.com/file/d/{html_id}/view"
+
+    # 4. Update persistent Google Sheet tracker
+    sheet_id = ensure_and_update_sheet(market, analysis, folder_id, date_iso)
+    sheet_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/edit"
+
+    links = {
+        "date": date_iso,
+        "folder_id": folder_id,
+        "folder_url": folder_url,
+        "doc_id": doc_id,
+        "doc_url": doc_url,
+        "html_drive_id": html_id,
+        "html_drive_url": html_drive_url,
+        "sheet_id": sheet_id,
+        "sheet_url": sheet_url,
+        "live_url": args.live_url,
+        "canva_url": args.canva_url,
+    }
+
+    # 5. Create formatted HTML Gmail draft
+    email_addr, draft_out = create_gmail_draft(market, analysis, date_iso, links)
+    links["email"] = email_addr
+    links["gmail_draft_output"] = draft_out
+
+    with open(args.out_manifest, "w", encoding="utf-8") as f:
+        json.dump(links, f, ensure_ascii=False, indent=2)
+
+    print(f"WORKSPACE_PUBLISHED_OK: doc={doc_url} | sheet={sheet_url} | folder={folder_url} | gmail_draft_to={email_addr} | compliance=PASS")
+
+if __name__ == "__main__":
+    main()

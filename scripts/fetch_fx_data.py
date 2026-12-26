@@ -1,0 +1,706 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Zero-dependency Standard Chartered TS FX Morning Data & 6M OHLCV Fetcher."""
+import argparse, html, json, os, re, ssl, sys, time, urllib.parse, urllib.request
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from zoneinfo import ZoneInfo
+
+TZ_HK = ZoneInfo("Asia/Hong_Kong")
+NOW = datetime.now(TZ_HK)
+HDR = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+YH = "https://query1.finance.yahoo.com/v8/finance/chart/"
+DRIVE_URL = "https://script.google.com/macros/s/AKfycbzquw4XHyZtRL9qNXUrZcX8u1f8P65eFZs8QBPmUhFIprXDQIStRfKRJxOmvt7gKdK_sg/exec"
+
+SSL_CTX = ssl.create_default_context()
+SSL_CTX.check_hostname = False
+SSL_CTX.verify_mode = ssl.CERT_NONE
+
+BANKS = re.compile(
+    r"\b(Goldman Sachs|MUFG|ING|Rabobank|BNY|UOB|OCBC|TD Securities|BBH|Pepperstone|Monex|"
+    r"JPMorgan|Morgan Stanley|Citi|UBS|Nomura|SocGen|Commerzbank|ANZ|Westpac|Scotiabank)\b", re.I
+)
+NOISE = re.compile(
+    r"(前瞻性陳述|不提供個性化|保證金交易|註冊投資顧問|forward-looking|not registered investment|"
+    r"Errors and omissions|heat map shows|help of an AI|FXStreet Insights|This document is confidential|"
+    r"Copyright ©|Disclaimer|Shariah|Zambia|Vietnam|FSMA|Any ESG data|Sustainalytics)", re.I
+)
+FX_OK = re.compile(
+    r"\b(FX|Forex|USD|Dollar|DXY|EUR|Euro|GBP|Pound|JPY|Yen|AUD|NZD|CAD|CHF|CNH|CNY|Yuan|"
+    r"Fed|FOMC|ECB|BOJ|BOE|RBA|RBNZ|PBOC|SNB|Treasury|Yield|CPI|PCE|GDP|NFP|PMI|Gold|XAU|WTI|Oil|Trade)\b|"
+    r"美元|美債|聯儲|日圓|日元|日央行|人民幣|人行|歐元|英鎊|澳元|紐元|黃金|原油|利率|通脹", re.I
+)
+NO_N = re.compile(r"\b(Crypto|Bitcoin|Ethereum|Poland|Polish|Hungary|Czech|Pope|Queen|Royal|IPO|Cricket)\b", re.I)
+
+def http_get(url, timeout=12, params=None):
+    if params:
+        url = url + ("&" if "?" in url else "?") + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers=HDR)
+    with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as r:
+        return r.status, r.read().decode("utf-8", "ignore")
+
+def http_get_json(url, timeout=12, params=None):
+    st, txt = http_get(url, timeout=timeout, params=params)
+    return json.loads(txt) if st == 200 else None
+
+def clean_txt(t):
+    t = (t or "").replace("<![CDATA[", "").replace("]]>", "")
+    t = re.sub(r"<[^>]+>", " ", html.unescape(t))
+    return re.sub(r"\s+", " ", t).strip().replace("$", "USD ")
+
+def fetch_sc_targets():
+    targets = {}
+    meta = {"source": None, "date": None, "url": None}
+    # 1. Search latest Global Market Outlook (usually published monthly on Fridays)
+    for db in range(48):
+        dt = NOW - timedelta(days=db)
+        if dt.weekday() >= 5:
+            continue
+        u = f"https://www.sc.com/hk/market-outlook/global-market-outlook-{dt.day}-{dt.month}-{dt.year}/"
+        try:
+            st, raw = http_get(u, timeout=8)
+            if st != 200 or "Forecasts:" not in raw:
+                continue
+            meta = {"source": "SC Global Market Outlook", "date": dt.strftime("%Y/%m/%d"), "url": u}
+            for h in re.findall(r"<h[45][^>]*>(.*?)</h[45]>", raw, re.S | re.I):
+                parts = [clean_txt(x) for x in re.split(r"<br\s*/?>|</strong>", h, flags=re.I) if clean_txt(x)]
+                joined = " | ".join(parts)
+                m = re.search(r"\b(EUR/USD|GBP/USD|USD/CHF|USD/JPY|AUD/USD|NZD/USD|USD/CAD|USD/SGD|USD/CNH)\b", joined)
+                fm = re.search(r"Forecasts?:\s*([0-9.,]+)\s*\(3m\)\s*;\s*([0-9.,]+)\s*\(12m\)", joined, re.I)
+                if m and fm:
+                    pair = m.group(1)
+                    key = pair.split("/")[0] if not pair.startswith("USD/") else pair.split("/")[1]
+                    stance = parts[1] if len(parts) > 2 else "SC CIO House View"
+                    targets[key] = {"pair": pair, "t3m": fm.group(1), "t12m": fm.group(2), "stance": stance}
+            txt = clean_txt(re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", raw, flags=re.S | re.I))
+            dm3 = re.search(r"three-month US Dollar Index \(DXY\) forecast of\s*([0-9.]+)", txt, re.I)
+            dm12 = re.search(r"forecast the DXY at\s*([0-9.]+)\s*in 12 months", txt, re.I)
+            if dm3 or dm12:
+                targets["DXY"] = {"pair": "DXY", "t3m": dm3.group(1).rstrip(".") if dm3 else "N/A", "t12m": dm12.group(1).rstrip(".") if dm12 else "N/A", "stance": "Near-term consolidation; 12M gradual decline"}
+            gm = re.search(r"gold to a ([A-Za-z]+) allocation.*?three-\s*and\s*12-month price targets to USD\s*([0-9,]+)/oz and USD\s*([0-9,]+)/oz", txt, re.I)
+            if gm:
+                targets["Gold"] = {"pair": "XAU/USD", "t3m": "USD " + gm.group(2), "t12m": "USD " + gm.group(3), "stance": gm.group(1) + " allocation"}
+            wm = re.search(r"three-\s*and\s*12-\s*month West Texas Intermediate \(WTI\) oil price forecasts of USD\s*([0-9,]+)/bbl and USD\s*([0-9,]+)/bbl", txt, re.I)
+            if wm:
+                targets["WTI"] = {"pair": "WTI Crude", "t3m": "USD " + wm.group(1), "t12m": "USD " + wm.group(2), "stance": "Improving supply fundamentals"}
+            if len(targets) >= 8:
+                break
+        except Exception:
+            pass
+    # 2. Fallback / supplement from SC HK FX Market Hub if missing
+    if len(targets) < 6:
+        try:
+            u = "https://www.sc.com/hk/investment/wealth-guru/fx-market/"
+            st, raw = http_get(u, timeout=10)
+            if st == 200:
+                txt = clean_txt(re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", raw, flags=re.S | re.I))
+                if not meta["source"]:
+                    meta = {"source": "SC FX Market Hub", "date": NOW.strftime("%Y/%m/%d"), "url": u}
+                for key, pair, pat in [
+                    ("DXY", "DXY", r"USD\.\s*3m forecast:\s*([0-9.]+)\.\s*12m forecast:\s*([0-9.]+)"),
+                    ("GBP", "GBP/USD", r"GBP\.\s*3m forecast:\s*([0-9.]+).*?12m forecast:\s*([0-9.]+)"),
+                    ("JPY", "USD/JPY", r"JPY\.\s*3m forecast:\s*([0-9.]+).*?12m forecast:\s*([0-9.]+)"),
+                    ("AUD", "AUD/USD", r"AUD\.\s*3m forecast:\s*([0-9.]+).*?12m forecast:\s*([0-9.]+)"),
+                    ("EUR", "EUR/USD", r"EUR\.\s*3m forecast:\s*([0-9.]+).*?12m forecast:\s*([0-9.]+)"),
+                    ("NZD", "NZD/USD", r"NZD\.\s*3m forecast:\s*([0-9.]+).*?12m forecast:\s*([0-9.]+)"),
+                    ("CAD", "USD/CAD", r"CAD\.\s*3m forecast:\s*([0-9.]+).*?12m forecast:\s*([0-9.]+)"),
+                    ("CHF", "USD/CHF", r"CHF\.\s*3m forecast:\s*([0-9.]+).*?12m forecast:\s*([0-9.]+)"),
+                    ("CNH", "USD/CNH", r"CNY\.\s*3m forecast:\s*([0-9.]+).*?12m forecast:\s*([0-9.]+)"),
+                ]:
+                    if key not in targets:
+                        m = re.search(pat, txt, re.I)
+                        if m:
+                            targets[key] = {"pair": pair, "t3m": m.group(1), "t12m": m.group(2), "stance": "SC FX Market Hub"}
+        except Exception:
+            pass
+    return {"meta": meta, "items": targets}
+
+def fetch_sc_house_view():
+    out = {"daily_navigator": None, "market_watch": None, "targets": fetch_sc_targets()}
+    for key, slug, label in [
+        ("daily_navigator", "daily-navigator", "Daily Navigator"),
+        ("market_watch", "market-watch", "Market Watch"),
+    ]:
+        for db in range(18):
+            dt = NOW - timedelta(days=db)
+            if dt.weekday() >= 5:
+                continue
+            u = f"https://www.sc.com/hk/market-outlook/{slug}-{dt.day}-{dt.month}-{dt.year}/"
+            try:
+                st, raw = http_get(u, timeout=8)
+                if st == 200 and (label.lower() in raw.lower() or slug in raw.lower()):
+                    raw = re.sub(r"<(script|style|nav|footer|header)[^>]*>.*?</\1>", " ", raw, flags=re.S | re.I)
+                    ps = []
+                    for m in re.findall(r"<(?:p|li|h2|h3)[^>]*>(.*?)</(?:p|li|h2|h3)>", raw, re.S | re.I):
+                        t = clean_txt(m)
+                        if len(t) > 40 and not NOISE.search(t) and "Skip to content" not in t:
+                            if t not in ps:
+                                ps.append(t)
+                    if ps:
+                        out[key] = {
+                            "date": dt.strftime("%Y/%m/%d"),
+                            "url": u,
+                            "paragraphs": ps[:16],
+                        }
+                        break
+            except Exception:
+                pass
+    return out
+
+def calc_sma_arr(vals, p):
+    res, run = [], 0.0
+    for i, v in enumerate(vals):
+        run += v
+        if i >= p:
+            run -= vals[i - p]
+        res.append(round(run / p, 6) if i >= p - 1 else None)
+    return res
+
+def calc_ema_arr(vals, p):
+    res, k = [], 2.0 / (p + 1)
+    if len(vals) < p:
+        return [None] * len(vals)
+    e = sum(vals[:p]) / p
+    res.extend([None] * (p - 1))
+    res.append(e)
+    for v in vals[p:]:
+        e = v * k + e * (1 - k)
+        res.append(e)
+    return res
+
+def calc_macd_arr(closes):
+    e12, e26 = calc_ema_arr(closes, 12), calc_ema_arr(closes, 26)
+    macd_line = [round(a - b, 6) if (a is not None and b is not None) else None for a, b in zip(e12, e26)]
+    valid_idx = [i for i, v in enumerate(macd_line) if v is not None]
+    sig_line = [None] * len(closes)
+    if len(valid_idx) >= 9:
+        sig_vals = calc_ema_arr([macd_line[i] for i in valid_idx], 9)
+        for idx, sv in zip(valid_idx, sig_vals):
+            if sv is not None:
+                sig_line[idx] = round(sv, 6)
+    hist = [round(m - s, 6) if (m is not None and s is not None) else None for m, s in zip(macd_line, sig_line)]
+    return macd_line, sig_line, hist
+
+def calc_rsi_arr(closes, p=14):
+    n = len(closes)
+    res = [None] * n
+    if n < p + 1:
+        return res
+    gains = [max(closes[i] - closes[i - 1], 0.0) for i in range(1, n)]
+    losses = [max(closes[i - 1] - closes[i], 0.0) for i in range(1, n)]
+    ag, al = sum(gains[:p]) / p, sum(losses[:p]) / p
+    res[p] = round(100.0 if al == 0 else 100.0 - 100.0 / (1.0 + ag / al), 2)
+    for i in range(p, len(gains)):
+        ag = (ag * (p - 1) + gains[i]) / p
+        al = (al * (p - 1) + losses[i]) / p
+        res[i + 1] = round(100.0 if al == 0 else 100.0 - 100.0 / (1.0 + ag / al), 2)
+    return res
+
+def calc_atr14(highs, lows, closes):
+    if len(closes) < 15:
+        return None
+    trs = [max(highs[i] - lows[i], abs(highs[i] - closes[i - 1]), abs(lows[i] - closes[i - 1])) for i in range(1, len(closes))]
+    return sum(trs[-14:]) / 14.0
+
+def fetch_yahoo_asset(sym, dec, fb=None, with_chart=True):
+    wd = NOW.weekday()
+    lb = 3 if wd == 0 else (2 if wd == 6 else 1)
+    # 1. Intraday 60m for spot, 1D%, 5D%
+    spot, c1, c5 = None, None, None
+    try:
+        j = http_get_json(f"{YH}{sym}?interval=60m&range=7d", timeout=10)
+        r = (j.get("chart", {}).get("result") or [None])[0] if j else None
+        if r:
+            cl = [(t, p) for t, p in zip(r.get("timestamp", []), r["indicators"]["quote"][0].get("close", [])) if p is not None]
+            if cl:
+                spot = cl[-1][1]
+                rp = min(cl, key=lambda x: abs(x[0] - (time.time() - lb * 86400)))[1]
+                c1 = (spot - rp) / rp * 100.0
+                c5 = (spot - cl[0][1]) / cl[0][1] * 100.0
+    except Exception:
+        pass
+
+    # 2. 1Y Daily OHLCV for technicals + 6M chart bars
+    bars = []
+    for try_sym in ([sym, fb] if fb else [sym]):
+        try:
+            j = http_get_json(f"{YH}{try_sym}?interval=1d&range=1y", timeout=10)
+            r = (j.get("chart", {}).get("result") or [None])[0] if j else None
+            if not r:
+                continue
+            ts = r.get("timestamp", [])
+            q = r["indicators"]["quote"][0]
+            tmp = []
+            for t, o, h, l, c in zip(ts, q.get("open", []), q.get("high", []), q.get("low", []), q.get("close", [])):
+                if None not in (o, h, l, c) and c > 0:
+                    dstr = datetime.fromtimestamp(t, tz=timezone.utc).strftime("%Y-%m-%d")
+                    tmp.append((dstr, float(o), float(h), float(l), float(c)))
+            if len(tmp) >= 35:
+                bars = tmp
+                break
+        except Exception:
+            pass
+
+    if spot is None and bars:
+        spot = bars[-1][4]
+        if len(bars) >= 2:
+            c1 = (spot - bars[-2][4]) / bars[-2][4] * 100.0
+        if len(bars) >= 6:
+            c5 = (spot - bars[-6][4]) / bars[-6][4] * 100.0
+    if spot is None:
+        return None
+
+    out = {"spot": round(spot, dec), "c1": round(c1 or 0.0, 2), "c5": round(c5 or 0.0, 2), "dec": dec}
+    if bars:
+        dates = [b[0] for b in bars]
+        opens = [b[1] for b in bars]
+        highs = [b[2] for b in bars]
+        lows = [b[3] for b in bars]
+        closes = [b[4] for b in bars]
+        s20, s50, s100 = calc_sma_arr(closes, 20), calc_sma_arr(closes, 50), calc_sma_arr(closes, 100)
+        mc, sg, hs = calc_macd_arr(closes)
+        rs = calc_rsi_arr(closes, 14)
+        atr = calc_atr14(highs, lows, closes)
+        out.update({
+            "sma20": round(s20[-1], dec) if s20[-1] is not None else None,
+            "sma50": round(s50[-1], dec) if s50[-1] is not None else None,
+            "sma100": round(s100[-1], dec) if s100[-1] is not None else None,
+            "macd": round(mc[-1], 4) if mc[-1] is not None else None,
+            "signal": round(sg[-1], 4) if sg[-1] is not None else None,
+            "rsi": round(rs[-1], 1) if rs[-1] is not None else None,
+            "atr": round(atr, dec) if atr is not None else None,
+            "high20": round(max(highs[-20:]), dec),
+            "low20": round(min(lows[-20:]), dec),
+            "pdh": round(highs[-2], dec) if len(highs) >= 2 else round(highs[-1], dec),
+            "pdl": round(lows[-2], dec) if len(lows) >= 2 else round(lows[-1], dec),
+        })
+        if with_chart:
+            n_keep = min(130, len(bars))
+            sl = slice(-n_keep, None)
+            out["chart"] = {
+                "d": dates[sl],
+                "o": [round(x, dec) for x in opens[sl]],
+                "h": [round(x, dec) for x in highs[sl]],
+                "l": [round(x, dec) for x in lows[sl]],
+                "c": [round(x, dec) for x in closes[sl]],
+                "s20": [round(x, dec) if x is not None else None for x in s20[sl]],
+                "s50": [round(x, dec) if x is not None else None for x in s50[sl]],
+                "s100": [round(x, dec) if x is not None else None for x in s100[sl]],
+                "m": [round(x, 4) if x is not None else None for x in mc[sl]],
+                "sg": [round(x, 4) if x is not None else None for x in sg[sl]],
+                "hs": [round(x, 4) if x is not None else None for x in hs[sl]],
+                "r": [round(x, 1) if x is not None else None for x in rs[sl]],
+            }
+    return out
+
+def fetch_us_treasury():
+    for yr in (NOW.year, NOW.year - 1):
+        try:
+            u = f"https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{yr}/all?type=daily_treasury_yield_curve&field_tdr_date_value={yr}&page&_format=csv"
+            _, txt = http_get(u, timeout=14)
+            lns = [x.strip() for x in txt.splitlines() if x.strip()]
+            if len(lns) < 3 or "2 Yr" not in lns[0]:
+                continue
+            cs = [c.strip('"') for c in lns[0].split(",")]
+            i0, i2, i10, i30 = cs.index("Date"), cs.index("2 Yr"), cs.index("10 Yr"), cs.index("30 Yr")
+            r0 = [c.strip('"') for c in lns[1].split(",")]
+            r5 = [c.strip('"') for c in lns[min(6, len(lns) - 1)].split(",")]
+            y2, y10, y30 = float(r0[i2]), float(r0[i10]), float(r0[i30])
+            return {
+                "date": r0[i0], "y2": y2, "y10": y10, "y30": y30,
+                "y2_5d_bp": round((y2 - float(r5[i2])) * 100),
+                "y10_5d_bp": round((y10 - float(r5[i10])) * 100),
+                "s2s10_bp": round((y10 - y2) * 100),
+            }
+        except Exception:
+            pass
+    return None
+
+def fetch_us_real_yields(nom=None):
+    for yr in (NOW.year, NOW.year - 1):
+        try:
+            u = f"https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{yr}/all?type=daily_treasury_real_yield_curve&field_tdr_date_value={yr}&page&_format=csv"
+            _, txt = http_get(u, timeout=12)
+            lns = [x.strip() for x in txt.splitlines() if x.strip()]
+            if len(lns) < 2 or "10 YR" not in lns[0]:
+                continue
+            cs = [c.strip('"') for c in lns[0].split(",")]
+            r0 = [c.strip('"') for c in lns[1].split(",")]
+            r5y = float(r0[cs.index("5 YR")])
+            r10y = float(r0[cs.index("10 YR")])
+            r30y = float(r0[cs.index("30 YR")])
+            bei10 = round(nom["y10"] - r10y, 2) if (nom and nom.get("y10") is not None) else None
+            return {"date": r0[0], "real5y": r5y, "real10y": r10y, "real30y": r30y, "bei10y": bei10}
+        except Exception:
+            pass
+    return {}
+
+def fetch_hkma():
+    try:
+        j = http_get_json("https://api.hkma.gov.hk/public/market-data-and-statistics/daily-monetary-statistics/daily-figures-interbank-liquidity?pagesize=2", timeout=10)
+        rc = j["result"]["records"][0]
+        return {
+            "date": rc.get("end_of_date"),
+            "base": rc.get("disc_win_base_rate"),
+            "hibor_1m": rc.get("hibor_fixing_1m"),
+            "hibor_on": rc.get("hibor_overnight"),
+            "balance_hkd_m": rc.get("closing_balance"),
+        }
+    except Exception:
+        return None
+
+def fetch_cot():
+    out = []
+    for ccy, nm in [("EUR", "EURO FX"), ("JPY", "JAPANESE YEN"), ("GBP", "BRITISH POUND"), ("AUD", "AUSTRALIAN DOLLAR"), ("CAD", "CANADIAN DOLLAR"), ("CHF", "SWISS FRANC")]:
+        try:
+            rs = http_get_json(
+                "https://publicreporting.cftc.gov/resource/gpe5-46if.json", timeout=12,
+                params={"$where": f"upper(contract_market_name)='{nm}'", "$order": "report_date_as_yyyy_mm_dd DESC", "$limit": 2},
+            )
+            if isinstance(rs, list) and rs:
+                net = lambda r: int(float(r.get("lev_money_positions_long", 0))) - int(float(r.get("lev_money_positions_short", 0)))
+                n0 = net(rs[0])
+                n1 = net(rs[1]) if len(rs) > 1 else n0
+                note = "多頭擁擠" if n0 > 35000 else ("空頭擁擠/防挾倉" if n0 < -35000 else ("淨多" if n0 > 0 else "淨空"))
+                out.append({"ccy": ccy, "date": str(rs[0].get("report_date_as_yyyy_mm_dd", ""))[:10], "net": n0, "wow": n0 - n1, "note": note})
+        except Exception:
+            pass
+    return out
+
+def fetch_calendar():
+    ccys = {"USD", "EUR", "GBP", "JPY", "AUD", "NZD", "CAD", "CHF", "CNY"}
+    imp_map = {"High": "高(紅)", "Medium": "中(橙)"}
+    all_ev, seen = [], set()
+    for w in ("this", "next"):
+        try:
+            arr = http_get_json(f"https://nfs.faireconomy.media/ff_calendar_{w}week.json", timeout=12) or []
+            for it in arr:
+                c = it.get("country", "")
+                if c not in ccys or it.get("impact") not in imp_map:
+                    continue
+                dt = datetime.fromisoformat(it["date"].replace("Z", "+00:00")).astimezone(TZ_HK)
+                k = (dt.isoformat(), c, it.get("title", ""))
+                if k in seen:
+                    continue
+                seen.add(k)
+                all_ev.append({
+                    "ts": dt.timestamp(), "date": dt.strftime("%m/%d(%a)"), "time": dt.strftime("%H:%M"),
+                    "ccy": c, "impact": imp_map[it["impact"]], "title": clean_txt(it.get("title", "")),
+                    "forecast": clean_txt(it.get("forecast", "")), "previous": clean_txt(it.get("previous", "")),
+                })
+        except Exception:
+            pass
+    all_ev.sort(key=lambda x: x["ts"])
+    now_ts = NOW.timestamp()
+    past = [x for x in all_ev if x["ts"] <= now_ts and (now_ts - x["ts"]) <= 72 * 3600]
+    fut = [x for x in all_ev if x["ts"] > now_ts and (x["ts"] - now_ts) <= 8 * 86400]
+    return {"past_48_72h": past, "next_7d": fut}
+
+def tag_ccy(t):
+    ps = [
+        ("USD", r"\b(USD|DOLLAR|DXY|FED|FOMC|PCE|NFP)\b|美元|聯儲"),
+        ("EUR", r"\b(EUR|EURO|ECB)\b|歐元|歐央行"),
+        ("GBP", r"\b(GBP|POUND|BOE)\b|英鎊"),
+        ("JPY", r"\b(JPY|YEN|BOJ|UEDA|TOKYO)\b|日圓|日元"),
+        ("AUD", r"\b(AUD|RBA)\b|澳元"),
+        ("NZD", r"\b(NZD|RBNZ)\b|紐元"),
+        ("CAD", r"\b(CAD|BOC)\b|加元"),
+        ("CHF", r"\b(CHF|SNB)\b|瑞郎"),
+        ("CNH", r"\b(CNH|CNY|YUAN|PBOC)\b|人民幣|人行"),
+        ("GOLD", r"\b(GOLD|XAU)\b|黃金"),
+        ("OIL", r"\b(WTI|CRUDE|OIL|BRENT)\b|原油"),
+    ]
+    return [k for k, p in ps if re.search(p, t, re.I)][:4] or ["MACRO"]
+
+def fetch_news():
+    raw, now_u = [], datetime.now(timezone.utc)
+    feeds = [
+        ("ING", "https://think.ing.com/rss/", True),
+        ("ForexLive", "https://www.forexlive.com/feed", True),
+        ("MarketPulse", "https://www.marketpulse.com/feed/", True),
+        ("ActionFX", "https://www.actionforex.com/feed", True),
+        ("CNBC", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664", True),
+        ("FXStreetHK", "https://www.fxstreet.hk/rss/news", True),
+        ("BIS", "https://www.bis.org/doclist/cbspeeches.rss", True),
+        ("Fed", "https://www.federalreserve.gov/feeds/press_monetary.xml", False),
+        ("ECB", "https://www.ecb.europa.eu/rss/press.html", True),
+        ("BoJ", "https://www.boj.or.jp/en/rss/whatsnew.xml", True),
+        ("BoE", "https://www.bankofengland.co.uk/rss/news", True),
+        ("RBA", "https://www.rba.gov.au/rss/rss-cb-media-releases.xml", False),
+        ("RBNZ", "https://www.rbnz.govt.nz/feeds/news", True),
+        ("SNB", "https://www.snb.ch/public/en/rss/pressrel", False),
+        ("BoC", "https://www.bankofcanada.ca/content_type/press-releases/feed/", True),
+    ]
+    bad_img = re.compile(r"(investinglive\.com|forexlive\.com|og-image|discover-96|neutral-line|fxsstatic\.com/images/i/[A-Z]{6}\.png|\.svg)", re.I)
+    for src, u, strict in feeds:
+        try:
+            _, xml = http_get(u, timeout=10)
+            for it in re.findall(r"<(?:item|entry)>(.*?)</(?:item|entry)>", xml, re.S):
+                tm = re.search(r"<title[^>]*>(.*?)</title>", it, re.S)
+                lm = re.search(r"<link[^>]*>(.*?)</link>", it, re.S) or re.search(r'<link[^>]+href="([^"]+)"', it)
+                dm = re.search(r"<(?:pubDate|updated|published|dc:date)>(.*?)</(?:pubDate|updated|published|dc:date)>", it, re.S)
+                sm = re.search(r"<(?:description|summary)[^>]*>(.*?)</(?:description|summary)>", it, re.S)
+                mm = re.search(r'<(?:media:content|media:thumbnail|enclosure)[^>]+url=["\']([^"\']+)["\']', it, re.I)
+                if not (tm and lm):
+                    continue
+                t, fb = clean_txt(tm.group(1)), clean_txt(sm.group(1)) if sm else ""
+                if NO_N.search(t) or (strict and not FX_OK.search(t + " " + fb)):
+                    continue
+                dr = dm.group(1).strip() if dm else ""
+                try:
+                    dt = parsedate_to_datetime(dr)
+                except Exception:
+                    try:
+                        dt = datetime.fromisoformat(dr.replace("Z", "+00:00"))
+                    except Exception:
+                        dt = now_u
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                img_u = html.unescape(mm.group(1)).strip() if mm else ""
+                if img_u and bad_img.search(img_u):
+                    img_u = ""
+                bks = list(dict.fromkeys(BANKS.findall(t + " " + fb)))
+                raw.append({"src": src, "title": t, "url": lm.group(1).strip(), "image_url": img_u, "age_h": round(max(0.0, (now_u - dt).total_seconds() / 3600), 1), "body": (fb or t)[:1400], "banks": bks, "tags": tag_ccy(t + " " + fb[:250])})
+        except Exception:
+            pass
+    for cat_slug, strict_cn in [("forex", False), ("wd_macro", True)]:
+        try:
+            j = http_get_json(f"https://api.cnyes.com/media/api/v1/newslist/category/{cat_slug}?limit=15&page=1", timeout=12)
+            for it in (j or {}).get("items", {}).get("data", []):
+                if it.get("title") and it.get("newsId") and not NO_N.search(it["title"]):
+                    t, fb = clean_txt(it["title"]), clean_txt(it.get("summary", ""))
+                    if strict_cn and not FX_OK.search(t + " " + fb):
+                        continue
+                    img_u = ((it.get("coverSrc") or {}).get("l") or {}).get("src") or ""
+                    if img_u and bad_img.search(img_u):
+                        img_u = ""
+                    bks = list(dict.fromkeys(BANKS.findall(t + " " + fb)))
+                    raw.append({"src": "CnYes", "title": t, "url": f"https://news.cnyes.com/news/id/{it['newsId']}", "image_url": img_u, "age_h": round(max(0.0, (time.time() - it.get("publishAt", time.time())) / 3600), 1), "body": fb[:1400], "banks": bks, "tags": tag_ccy(t + " " + fb[:250])})
+        except Exception:
+            pass
+    raw.sort(key=lambda x: (0 if x["banks"] else 1, x["age_h"]))
+    caps = {"ING": 5, "ForexLive": 5, "MarketPulse": 4, "ActionFX": 3, "CNBC": 4, "FXStreetHK": 3, "CnYes": 6, "BIS": 3, "Fed": 2, "ECB": 2, "BoJ": 2, "BoE": 2, "RBA": 2, "RBNZ": 2, "SNB": 2, "BoC": 2}
+    picks, seen_t, cnt = [], set(), {}
+    for w in (24, 48, 72):
+        for n in raw:
+            if len(picks) >= 32:
+                break
+            if n["age_h"] <= w and n["title"] not in seen_t and len(n["body"]) >= 25 and cnt.get(n["src"], 0) < caps.get(n["src"], 3):
+                picks.append(n)
+                seen_t.add(n["title"])
+                cnt[n["src"]] = cnt.get(n["src"], 0) + 1
+    # Enrich top ING / CNBC / ActionFX / MarketPulse picks with live editorial og:image (max 10 fast lookups)
+    og_fetches = 0
+    for n in picks:
+        if not n.get("image_url") and n["src"] in ("ING", "CNBC", "ActionFX", "MarketPulse") and og_fetches < 10:
+            og_fetches += 1
+            try:
+                _, pg = http_get(n["url"], timeout=5)
+                m = re.search(r'<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\'][^>]+content=["\']([^"\']+)["\']', pg[:95000], re.I)
+                if m:
+                    cand = html.unescape(m.group(1)).strip()
+                    if cand and not bad_img.search(cand):
+                        n["image_url"] = cand
+            except Exception:
+                pass
+    return picks
+
+def build_text_briefing(data):
+    L = [f"TIME ANCHOR (HKT): {data['timestamp_hkt']} | 純現貨 Spot FX 數據源 (全轉 USD)\n"]
+    L.append("=== PART 0: 渣打 CIO House View ===")
+    dn = data["sc_house_view"].get("daily_navigator")
+    if dn:
+        L.append(f"[SC Daily Navigator {dn['date']}] {dn['url']}")
+        L.extend(dn["paragraphs"][:12])
+    mw = data["sc_house_view"].get("market_watch")
+    if mw:
+        L.append(f"\n[SC Market Watch {mw['date']}] {mw['url']}")
+        L.extend(mw["paragraphs"][:6])
+    tg = data["sc_house_view"].get("targets") or {}
+    if tg.get("items"):
+        mt = tg.get("meta") or {}
+        L.append(f"\n[渣打 CIO 官方 3M / 12M 目標價表 | {mt.get('source','SC')} {mt.get('date','')}] {mt.get('url','')}")
+        L.append("| 資產 | 3M 目標價 | 12M 目標價 | SC CIO 立場 |")
+        for k in ("DXY", "EUR", "GBP", "JPY", "AUD", "NZD", "CAD", "CHF", "SGD", "CNH", "Gold", "WTI"):
+            it = tg["items"].get(k)
+            if it:
+                L.append(f"| {it['pair']} | {it['t3m']} | {it['t12m']} | {it['stance']} |")
+
+    L.append("\n=== PART 1: Slide 1 雙錨點 & 9大貨幣實質強弱(間接*-1) ===")
+    for k in ("DXY", "US10Y", "US3M", "US5Y", "US30Y", "USD/HKD"):
+        a = data["anchors"].get(k)
+        if a:
+            L.append(f"  [錨點] {k:<7} {a['spot']:.{a['dec']}f} | 24H:{a['c1']:+.2f}% | 5D:{a['c5']:+.2f}% | RSI:{a.get('rsi', '--')}")
+    L.append("\n| 排 | 幣 | 貨幣對 | 現價 | 1D實質% | 5D實質% | SMA20 | SMA50 | SMA100 | MACD(Sig) | RSI |")
+    for i, r in enumerate(data["leaderboard"], 1):
+        d = r["dec"]
+        fmt = lambda v: f"{v:.{d}f}" if v is not None else "N/A"
+        mc = f"{r['macd']:+.4f}({r['signal']:+.4f})" if r.get("macd") is not None and r.get("signal") is not None else "N/A"
+        L.append(f"| {i} | {r['ccy']} | {r['pair']} | {fmt(r['spot'])} | {r['d1_true']:+.2f}% | {r['d5_true']:+.2f}% | {fmt(r.get('sma20'))} | {fmt(r.get('sma50'))} | {fmt(r.get('sma100'))} | {mc} | {r.get('rsi', '--')} |")
+    if data.get("hkd_crosses"):
+        L.append("\n[港元參考] " + " | ".join(f"{k}:{v:.4f}" for k, v in data["hkd_crosses"].items()))
+    L.append("\n[Slide 2.11-2.12 商品/美股]")
+    for k, u in [("Gold", "USD/oz"), ("WTI", "USD/bbl"), ("Copper", "USD/lb"), ("VIX", "pt"), ("SP500", "pt")]:
+        a = data["commodities"].get(k)
+        if a:
+            d = a["dec"]
+            fmt = lambda v: f"{v:.{d}f}" if v is not None else "N/A"
+            L.append(f"  {k:<8} {fmt(a['spot'])} {u} | 1D:{a['c1']:+.2f}% | 5D:{a['c5']:+.2f}% | S50:{fmt(a.get('sma50'))} | S100:{fmt(a.get('sma100'))} | RSI:{a.get('rsi', '--')}")
+    L.append("\n[息差/實質利率/HKMA]")
+    tr = data.get("us_treasury")
+    if tr:
+        L.append(f"  US Treasury({tr['date']}): 2Y {tr['y2']:.2f}%({tr['y2_5d_bp']:+d}bp) | 10Y {tr['y10']:.2f}%({tr['y10_5d_bp']:+d}bp) | 30Y {tr['y30']:.2f}% | 2s10s:{tr['s2s10_bp']:+d}bp")
+    fr = data.get("macro_fred") or {}
+    if fr.get("real10y") is not None:
+        L.append(f"  US TIPS Real Yield({fr.get('date','')}): 5Y Real {fr.get('real5y'):.2f}% | 10Y Real {fr.get('real10y'):.2f}% | 30Y Real {fr.get('real30y'):.2f}% | 10Y BEI通脹預期 {fr.get('bei10y'):.2f}%")
+    xm = data.get("cross_macro") or {}
+    if xm:
+        L.append("  Cross-Macro: " + " | ".join(f"{k} {v['spot']:.{v['dec']}f}({v['c1']:+.2f}%)" for k, v in xm.items() if v))
+    hk = data.get("hkma")
+    if hk:
+        L.append(f"  HKMA({hk['date']}): Base {hk['base']}% | 1M HIBOR {hk['hibor_1m']}% | O/N {hk['hibor_on']}% | 結餘 HKD {hk['balance_hkd_m']}M")
+
+    L.append("\n=== PART 2: CFTC COT 對沖基金淨倉 ===")
+    for c in data["cot"]:
+        L.append(f"  {c['ccy']}({c['date']}): {c['net']:>+8,d} (WoW {c['wow']:+d}) | {c['note']}")
+
+    L.append("\n=== PART 3: Slide 4 財經日曆 (HKT) ===")
+    L.append("[上表: 過去48-72H數據覆盤]")
+    for e in data["calendar"]["past_48_72h"]:
+        L.append(f"| {e['date']} {e['time']} | {e['ccy']} | {e['impact']} | {e['title'][:32]} | 預:{e['forecast']} | 前:{e['previous']} |")
+    L.append("[下表: 未來7日關鍵日曆]")
+    for e in data["calendar"]["next_7d"]:
+        L.append(f"| {e['date']} {e['time']} | {e['ccy']} | {e['impact']} | {e['title'][:32]} | 預:{e['forecast']} | 前:{e['previous']} |")
+
+    L.append("\n=== PART 4: 一線投行實名點評 & 全文新聞 ===")
+    for i, n in enumerate(data["news"], 1):
+        bks = f" [投行:{','.join(n['banks'][:3])}]" if n["banks"] else ""
+        L.append(f"{i:02d}. [{n['src']}] [{','.join(n['tags'])}]{bks} {n['title']}\n  時間:{n['age_h']}h | 連結:{n['url']}\n  內文:{n['body']}\n" + "-" * 36)
+    return "\n".join(L).replace("$", "USD ")
+
+def upload_drive(fname, content, url):
+    if not url:
+        return {"status": "skipped"}
+    try:
+        payload = json.dumps({"filename": fname, "content": content}).encode("utf-8")
+        req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json", **HDR})
+        with urllib.request.urlopen(req, timeout=30, context=SSL_CTX) as r:
+            return json.loads(r.read().decode("utf-8", "ignore"))
+    except Exception as e:
+        return {"status": "error", "error": str(e)}
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out-dir", default=".")
+    ap.add_argument("--upload", action="store_true", help="Upload txt briefing to Google Drive webhook")
+    args = ap.parse_args()
+    os.makedirs(args.out_dir, exist_ok=True)
+
+    sc = fetch_sc_house_view()
+    anchors = {}
+    for k, sym, dec, wc in [
+        ("DXY", "DX-Y.NYB", 2, True), ("US10Y", "^TNX", 2, True),
+        ("US3M", "^IRX", 2, False), ("US5Y", "^FVX", 2, False),
+        ("US30Y", "^TYX", 2, False), ("USD/HKD", "HKD=X", 4, False),
+    ]:
+        anchors[k] = fetch_yahoo_asset(sym, dec, with_chart=wc)
+        time.sleep(0.1)
+
+    fx_spec = [
+        ("EUR", "EUR/USD", "EURUSD=X", None, 4, True),
+        ("GBP", "GBP/USD", "GBPUSD=X", None, 4, True),
+        ("AUD", "AUD/USD", "AUDUSD=X", None, 4, True),
+        ("NZD", "NZD/USD", "NZDUSD=X", None, 4, True),
+        ("JPY", "USD/JPY", "JPY=X", None, 2, False),
+        ("CAD", "USD/CAD", "CAD=X", None, 4, False),
+        ("CHF", "USD/CHF", "CHF=X", None, 4, False),
+        ("SGD", "USD/SGD", "SGD=X", None, 4, False),
+        ("CNH", "USD/CNH", "CNH=X", "CNY=X", 4, False),
+    ]
+    fx_assets, leaderboard = {}, []
+    for ccy, pair, sym, fb, dec, is_direct in fx_spec:
+        d = fetch_yahoo_asset(sym, dec, fb=fb, with_chart=True)
+        if d:
+            d1_true = round(d["c1"] if is_direct else -d["c1"], 2)
+            d5_true = round(d["c5"] if is_direct else -d["c5"], 2)
+            d.update({"ccy": ccy, "pair": pair, "is_direct": is_direct, "d1_true": d1_true, "d5_true": d5_true})
+            fx_assets[ccy] = d
+            leaderboard.append({k: v for k, v in d.items() if k != "chart"})
+        time.sleep(0.1)
+    leaderboard.sort(key=lambda x: x["d1_true"], reverse=True)
+
+    commodities = {}
+    for k, sym, dec, wc in [
+        ("Gold", "GC=F", 2, True), ("WTI", "CL=F", 2, True),
+        ("Copper", "HG=F", 3, False), ("VIX", "^VIX", 2, False), ("SP500", "^GSPC", 1, False),
+    ]:
+        commodities[k] = fetch_yahoo_asset(sym, dec, with_chart=wc)
+        time.sleep(0.1)
+
+    cross_macro = {}
+    for k, sym, dec in [("AUDNZD", "AUDNZD=X", 4), ("Brent", "BZ=F", 2), ("Nikkei", "^N225", 1), ("HSI", "^HSI", 1)]:
+        cross_macro[k] = fetch_yahoo_asset(sym, dec, with_chart=False)
+        time.sleep(0.08)
+
+    hkd = (anchors.get("USD/HKD") or {}).get("spot")
+    hkd_crosses = {}
+    if hkd:
+        if "JPY" in fx_assets: hkd_crosses["100JPY/HKD"] = round((hkd / fx_assets["JPY"]["spot"]) * 100, 4)
+        for c in ("GBP", "AUD", "NZD", "EUR"):
+            if c in fx_assets: hkd_crosses[f"{c}/HKD"] = round(fx_assets[c]["spot"] * hkd, 4)
+        if "CNH" in fx_assets: hkd_crosses["CNH/HKD"] = round(hkd / fx_assets["CNH"]["spot"], 4)
+        if "CAD" in fx_assets: hkd_crosses["CAD/HKD"] = round(hkd / fx_assets["CAD"]["spot"], 4)
+
+    us_nom = fetch_us_treasury()
+    data = {
+        "date_str": NOW.strftime("%Y%m%d"),
+        "date_display": NOW.strftime("%Y年%m月%d日"),
+        "timestamp_hkt": NOW.strftime("%Y/%m/%d %H:%M:%S HKT"),
+        "sc_house_view": sc,
+        "anchors": anchors,
+        "fx": fx_assets,
+        "leaderboard": leaderboard,
+        "hkd_crosses": hkd_crosses,
+        "commodities": commodities,
+        "cross_macro": cross_macro,
+        "us_treasury": us_nom,
+        "macro_fred": fetch_us_real_yields(us_nom),
+        "hkma": fetch_hkma(),
+        "cot": fetch_cot(),
+        "calendar": fetch_calendar(),
+        "news": fetch_news(),
+    }
+
+    json_path = os.path.join(args.out_dir, "market_data.json")
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False)
+
+    txt_name = f"FX_Briefing_{data['date_str']}.txt"
+    txt_path = os.path.join(args.out_dir, txt_name)
+    txt_content = build_text_briefing(data)
+    with open(txt_path, "w", encoding="utf-8") as f:
+        f.write(txt_content)
+
+    # Also write compact AI-ready summary (without 130-day chart arrays) for fast LLM reading
+    lite = dict(data)
+    lite["anchors"] = {k: ({kk: vv for kk, vv in v.items() if kk != "chart"} if v else None) for k, v in anchors.items()}
+    lite["fx"] = {k: {kk: vv for kk, vv in v.items() if kk != "chart"} for k, v in fx_assets.items()}
+    lite["commodities"] = {k: ({kk: vv for kk, vv in v.items() if kk != "chart"} if v else None) for k, v in commodities.items()}
+    lite_path = os.path.join(args.out_dir, "market_summary.json")
+    with open(lite_path, "w", encoding="utf-8") as f:
+        json.dump(lite, f, ensure_ascii=False, indent=2)
+
+    up_res = upload_drive(txt_name, txt_content, DRIVE_URL) if args.upload else {"status": "disabled"}
+    print(json.dumps({
+        "status": "ok",
+        "json_path": json_path,
+        "summary_path": lite_path,
+        "txt_path": txt_path,
+        "sc_dn_date": (sc.get("daily_navigator") or {}).get("date"),
+        "assets_with_charts": [k for k, v in {**anchors, **fx_assets, **commodities}.items() if v and v.get("chart")],
+        "news_count": len(data["news"]),
+        "drive_upload": up_res,
+    }, ensure_ascii=False, indent=2))
+
+if __name__ == "__main__":
+    main()
