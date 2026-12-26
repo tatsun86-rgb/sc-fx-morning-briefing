@@ -494,10 +494,19 @@ def main():
     with open(args.analysis, encoding="utf-8") as f:
         analysis = json.load(f)
 
-    # Extract YYYY-MM-DD / YYYYMMDD from market timestamp
-    m_dt = re.search(r"(\d{4}-\d{2}-\d{2})", str(market.get("timestamp_hkt", "")))
-    date_iso = m_dt.group(1) if m_dt else time.strftime("%Y-%m-%d")
-    date_ymd = date_iso.replace("-", "")
+    # Extract exact HKT date (prefer market.date_str YYYYMMDD; support both YYYY/MM/DD and YYYY-MM-DD)
+    ds = str(market.get("date_str", "")).strip()
+    if len(ds) == 8 and ds.isdigit():
+        date_ymd = ds
+        date_iso = f"{ds[:4]}-{ds[4:6]}-{ds[6:8]}"
+    else:
+        m_dt = re.search(r"(\d{4})[-/](\d{2})[-/](\d{2})", str(market.get("timestamp_hkt", "")))
+        if m_dt:
+            date_iso = f"{m_dt.group(1)}-{m_dt.group(2)}-{m_dt.group(3)}"
+            date_ymd = f"{m_dt.group(1)}{m_dt.group(2)}{m_dt.group(3)}"
+        else:
+            date_iso = time.strftime("%Y-%m-%d")
+            date_ymd = date_iso.replace("-", "")
 
     # 1. Google Drive folder
     folder_id = ensure_drive_folder()
