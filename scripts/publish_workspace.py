@@ -375,6 +375,76 @@ def get_primary_email():
             return m.group(1)
     raise RuntimeError(f"Could not find primary Gmail address from sendas output:\n{out}")
 
+def pick_and_prepare_hero_photo(market, analysis, date_ymd):
+    """Select the single most relevant daily FX/macro news photo and save a clean resized local JPEG for inline CID embedding."""
+    import urllib.request, ssl
+    from io import BytesIO
+    try:
+        from PIL import Image
+    except Exception:
+        Image = None
+
+    cov = analysis.get("cover") or {}
+    idea_keys = [str(x.get("asset_key", "")).upper() for x in (cov.get("top_ideas") or [])[:3]]
+    candidates = []
+    for idx, n in enumerate(market.get("news") or []):
+        u = str(n.get("image_url") or "").strip()
+        if not u or not u.startswith("http"):
+            continue
+        tags = [str(t).upper() for t in (n.get("tags") or [])]
+        src = str(n.get("src") or "")
+        score = 0
+        if idea_keys and idea_keys[0] in tags:
+            score += 10
+        elif any(k in tags for k in idea_keys[1:]):
+            score += 6
+        if any(t in tags for t in ("USD", "JPY", "EUR", "GBP", "AUD", "NZD", "CAD", "CHF", "SGD", "CNH")):
+            score += 4
+        if src in ("InvHK_FX", "InvEN_FX", "CNBC", "CnYes", "InvHK_Econ", "InvEN_Econ"):
+            score += 3
+        if src in ("InvHK_FX", "InvHK_Econ", "CnYes"):
+            score += 2
+        if "_L." in u or "/l/" in u:
+            score += 2
+        if "GOLD" in tags or "OIL" in tags:
+            score += 2
+        candidates.append((score, -idx, u, strip_md(n.get("title", "")), src))
+
+    candidates.sort(reverse=True)
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+
+    for _, _, url, title, src in candidates[:10]:
+        try:
+            hdrs = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36"}
+            if "investing.com" in url:
+                hdrs["Referer"] = "https://hk.investing.com/"
+            req = urllib.request.Request(url, headers=hdrs)
+            with urllib.request.urlopen(req, timeout=8, context=ctx) as r:
+                raw = r.read()
+            if len(raw) < 6000:
+                continue
+            fname = f"fx_focus_{date_ymd}.jpg"
+            out_path = os.path.join(tempfile.gettempdir(), fname)
+            if Image is not None:
+                im = Image.open(BytesIO(raw)).convert("RGB")
+                w, h = im.size
+                if w < 360 or h < 180:
+                    continue
+                max_w = 700
+                if w > max_w:
+                    nh = int(h * (max_w / w))
+                    im = im.resize((max_w, nh), Image.LANCZOS)
+                im.save(out_path, format="JPEG", quality=84, optimize=True)
+            else:
+                with open(out_path, "wb") as f:
+                    f.write(raw)
+            return out_path, fname, title[:90], src
+        except Exception:
+            continue
+    return "", "", "", ""
+
 def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
     to_email = get_primary_email()
     cov = analysis.get("cover") or {}
@@ -383,17 +453,18 @@ def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
     headline = strip_md(cov.get("headline", "每日外匯晨會簡報"))
     subject = f"[渣打香港 TS 外匯晨會] {date_iso}｜{headline}"
     date_ymd = date_iso.replace("-", "")
-    attach_name = os.path.basename(html_path) if html_path else f"ts_fx_morning_briefing_{date_ymd}.html"
 
-    # STRICT BANK COMPLIANCE: ZERO external URLs (no GitHub, no Google Drive/Docs/Sheets, no Canva).
-    # Offline standalone HTML file attachment ONLY.
-    offline_banner = (
-        '<div style="background:#E8F1F4;border:1px solid #BFD3DA;border-left:4px solid #1F4E5F;'
-        'padding:11px 15px;border-radius:6px;margin-bottom:16px;font-size:13px;color:#181A1F;line-height:1.55;">'
-        f'📎 <strong>離線互動簡報附件：</strong><code>{attach_name}</code><br/>'
-        '<span style="font-size:12px;color:#56585C;">本附件已內嵌全部 12 隻資產真實圖表與新聞圖片，下載後可直接於瀏覽器<strong>完全離線開啟</strong>（不含任何外部雲端連結，嚴守銀行內部合規）。</span>'
-        '</div>'
-    )
+    # Select 1 featured daily news photo (embedded inline via CID — zero external URLs)
+    hero_path, hero_cid, hero_title, hero_src = pick_and_prepare_hero_photo(market, analysis, date_ymd)
+    hero_block = ""
+    if hero_path and hero_cid:
+        cap = f"{hero_title}（{hero_src}）" if hero_title else "當日焦點市場圖片"
+        hero_block = (
+            '<div style="margin-bottom:16px;border:1px solid #E2DFD5;border-radius:8px;overflow:hidden;background:#FAF9F5;">'
+            f'<img src="cid:{hero_cid}" alt="{cap}" style="display:block;width:100%;max-height:320px;object-fit:cover;border:0;" />'
+            f'<div style="padding:8px 12px;font-size:12px;color:#56585C;line-height:1.45;">{cap}</div>'
+            '</div>'
+        )
 
     pillars = cov.get("rm_briefing_pillars") or [cov.get("rm_briefing_summary", "")]
     pillars_html = "".join(
@@ -425,14 +496,14 @@ def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
       <div style="font-size:12px;color:#D8E8EE;">資料基準：{market.get('timestamp_hkt','')} ｜ 渣打日報：{dn.get('date','最新')} ｜ 渣打 3M/12M 目標：{tg_meta.get('date','')}</div>
     </div>
     <div style="padding:18px 22px;">
-      {offline_banner}
+      {hero_block}
 
       <div style="background:#F4F3EE;border-left:4px solid #1F4E5F;padding:12px 16px;border-radius:6px;margin-bottom:18px;">
         <div style="font-weight:bold;color:#1F4E5F;font-size:14px;margin-bottom:6px;">🎙️ 晨會 30 秒口播 3 大支柱（RM 內部專用）</div>
         <ol style="margin:0;padding-left:20px;font-size:13.5px;">{pillars_html}</ol>
       </div>
 
-      <div style="font-weight:bold;color:#1F4E5F;font-size:14px;margin-bottom:8px;">🎯 今日 Top 3 純現貨外匯策略焦點（FX ONLY · 人民幣只做多或觀望）</div>
+      <div style="font-weight:bold;color:#1F4E5F;font-size:14px;margin-bottom:8px;">🎯 今日 Top 3 純現貨外匯策略焦點</div>
       <table style="width:100%;border-collapse:collapse;font-size:13px;border:1px solid #E2DFD5;margin-bottom:18px;">
         <thead>
           <tr style="background:#1F4E5F;color:#FFFFFF;">
@@ -445,8 +516,7 @@ def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
       </table>
 
       <div style="font-size:11.5px;color:#56585C;border-top:1px solid #E2DFD5;padding-top:10px;line-height:1.5;">
-        <strong>Standard Chartered | 僅限內部使用 Strictly for internal use only</strong><br/>
-        本簡報僅供香港客戶經理（RM）內部晨會及面談客戶參考，僅限純現貨外幣買賣（Spot FX，不含商品交易策略；人民幣僅限做多部署），不構成個人化投資要約。
+        <strong>Standard Chartered | 僅限內部使用 Strictly for internal use only</strong>
       </div>
     </div>
   </div>
@@ -477,9 +547,16 @@ def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
             "--html",
             "--file", html_path,
         ]
+        if hero_path and os.path.isfile(hero_path):
+            cmd.extend(["--file", hero_path, "--inline"])
         out = run_cli(cmd)
     finally:
         os.unlink(tf_path)
+        if hero_path and os.path.isfile(hero_path):
+            try:
+                os.unlink(hero_path)
+            except Exception:
+                pass
     return to_email, out
 
 def main():

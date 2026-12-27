@@ -640,6 +640,134 @@ def fetch_live_wires():
             pass
     return out
 
+def fetch_jin10_breakfast():
+    """Fetch Jin10 Global Financial Breakfast (金十數據全球財經早餐, Mon-Fri ~06:55-07:02 HKT) with strict FX/Macro filtering."""
+    res = {
+        "available_today": False,
+        "issue_date": "",
+        "title": "",
+        "url": "",
+        "highlights": [],
+        "market_recap": [],
+        "global_news": [],
+        "china_fx_macro": [],
+        "risk_alerts": [],
+    }
+    try:
+        st, list_html = http_get("https://xnews.jin10.com/30", timeout=8)
+        if st != 200 or not list_html:
+            return res
+        m = re.search(
+            r'href="(https?://xnews\.jin10\.com/details/\d+|/details/\d+)"[^>]*>\s*<p[^>]*>\s*(金十[数數]据全球[财財][经經]早餐\s*\|\s*(\d{4})年(\d{1,2})月(\d{1,2})日)\s*</p>',
+            list_html,
+            re.S,
+        )
+        if not m:
+            # Fallback: find title first, then nearest preceding details link
+            m2 = re.search(r'(https?://xnews\.jin10\.com/details/\d+).{0,400}?(金十[数數]据全球[财財][经經]早餐\s*\|\s*(\d{4})年(\d{1,2})月(\d{1,2})日)', list_html, re.S)
+            if not m2:
+                return res
+            href, title, yy, mm, dd = m2.group(1), m2.group(2), m2.group(3), m2.group(4), m2.group(5)
+        else:
+            href, title, yy, mm, dd = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)
+
+        url = href if href.startswith("http") else f"https://xnews.jin10.com{href}"
+        issue_dt = datetime(int(yy), int(mm), int(dd), tzinfo=TZ_HK)
+        issue_date = issue_dt.strftime("%Y-%m-%d")
+        today_str = NOW.strftime("%Y-%m-%d")
+        age_days = (NOW.date() - issue_dt.date()).days
+
+        res["issue_date"] = issue_date
+        res["title"] = clean_txt(title)
+        res["url"] = url
+        res["available_today"] = (issue_date == today_str)
+
+        # Skip stale articles (>3 days old)
+        if age_days > 3:
+            return res
+
+        dst, dhtml = http_get(url, timeout=10)
+        if dst != 200 or not dhtml:
+            return res
+        # Slice only the main article body from <h2>今日优选</h2> to end of 风险预警 / author block
+        start_idx = dhtml.find("今日优选")
+        if start_idx == -1:
+            start_idx = dhtml.find("市场盘点")
+        if start_idx == -1:
+            return res
+        body_slice = dhtml[max(0, start_idx - 20):start_idx + 22000]
+        # Truncate before author card / related VIP recommendations
+        for stopper in ("TA没有写简介", "jin10-news-detail-author", "jin10-news-detail-related", "相关推荐"):
+            s_pos = body_slice.find(stopper)
+            if s_pos != -1:
+                body_slice = body_slice[:s_pos]
+
+        # Split by <h2> sections
+        sec_pat = re.compile(r'<h2[^>]*>(.*?)</h2>(.*?)(?=<h2[^>]*>|$)', re.S | re.I)
+        sections = {}
+        for sm in sec_pat.finditer(body_slice):
+            sec_name = clean_txt(sm.group(1))
+            sec_body = sm.group(2)
+            paras = []
+            for pm in re.finditer(r'<(?:p|li)[^>]*>(.*?)</(?:p|li)>', sec_body, re.S | re.I):
+                t = clean_txt(pm.group(1))
+                if t and len(t) >= 6:
+                    paras.append(t)
+            sections[sec_name] = paras
+
+        noise_pat = re.compile(
+            r"(涨停|跌停|沪深两市|上证指数|深证成指|创业板指|科创50|恒指|科指|港股两大指数|A股三大指数|"
+            r"美股道指|标普500|纳斯达克|欧股主要股指|人形机器人|3D打印|酒店餐饮|REITs|沪深港通|"
+            r"应用软件板块|发电装机容量|个股上涨|半日成交额|VIP|冰山预警|点击查看|扫码|下载APP)",
+            re.I,
+        )
+        fx_macro_pat = re.compile(
+            r"(美元|美债|美联储|联储|日元|日银|日本|欧元|欧银|英镑|英银|澳元|纽元|加元|瑞郎|人民币|离岸|"
+            r"外汇|汇率|央行|人行|MLF|LPR|降准|降息|加息|利率|通胀|CPI|PCE|GDP|非农|失业率|就业|PMI|零售|"
+            r"贸易|关税|芯片出口|经贸|中美|黄金|白银|原油|油价|霍尔木兹|中东|伊朗|以色列|俄乌|特朗普|川普|地缘|避险|能源|LME)",
+            re.I,
+        )
+        recap_ok = re.compile(r"(美元|美债|黄金|白银|原油|油价|外汇|日元|欧元|英镑|人民币|美联储)", re.I)
+        china_ok = re.compile(r"(央行|人行|外汇局|人民币|汇率|MLF|LPR|降准|降息|逆回购|中美|经贸|关税|进出口|CPI|PMI|GDP|社融|财政)", re.I)
+
+        for t in sections.get("今日优选", []):
+            if not noise_pat.search(t) and fx_macro_pat.search(t):
+                res["highlights"].append(t[:220])
+        res["highlights"] = res["highlights"][:6]
+
+        for t in sections.get("市场盘点", []):
+            if noise_pat.search(t):
+                continue
+            if recap_ok.search(t):
+                res["market_recap"].append(t[:420])
+        res["market_recap"] = res["market_recap"][:4]
+
+        # Merge grouped sub-items (e.g. "7、中东局势—" followed by ① ② ③)
+        raw_global = sections.get("国际要闻", [])
+        merged_global = []
+        for t in raw_global:
+            if re.match(r"^[①②③④⑤⑥⑦⑧]", t) and merged_global:
+                merged_global[-1] = (merged_global[-1] + " " + t)[:420]
+            else:
+                merged_global.append(t)
+        for t in merged_global:
+            if not noise_pat.search(t) and fx_macro_pat.search(t):
+                res["global_news"].append(t[:360])
+        res["global_news"] = res["global_news"][:8]
+
+        for t in sections.get("国内要闻", []):
+            if not noise_pat.search(t) and china_ok.search(t):
+                res["china_fx_macro"].append(t[:280])
+        res["china_fx_macro"] = res["china_fx_macro"][:4]
+
+        for t in sections.get("风险预警", []):
+            if not noise_pat.search(t):
+                res["risk_alerts"].append(t[:240])
+        res["risk_alerts"] = res["risk_alerts"][:8]
+    except Exception:
+        pass
+    return res
+
 def build_text_briefing(data):
     L = [f"TIME ANCHOR (HKT): {data['timestamp_hkt']} | 純現貨 Spot FX 數據源 (全轉 USD)\n"]
     L.append("=== PART 0: 渣打 CIO House View ===")
@@ -711,6 +839,20 @@ def build_text_briefing(data):
     for i, n in enumerate(data["news"], 1):
         bks = f" [投行:{','.join(n['banks'][:3])}]" if n["banks"] else ""
         L.append(f"{i:02d}. [{n['src']}] [{','.join(n['tags'])}]{bks} {n['title']}\n  時間:{n['age_h']}h | 連結:{n['url']}\n  內文:{n['body']}\n" + "-" * 36)
+    jb = data.get("jin10_breakfast") or {}
+    if jb.get("issue_date") and (jb.get("highlights") or jb.get("market_recap")):
+        tag_today = "今日最新" if jb.get("available_today") else f"最近交易日 {jb['issue_date']}"
+        L.append(f"\n=== PART 5: 金十全球財經早餐 ({tag_today} · 已過濾個股雜訊，僅留外匯/宏觀) ===")
+        if jb.get("highlights"):
+            L.append("[今日優選] " + " | ".join(jb["highlights"]))
+        for r in jb.get("market_recap") or []:
+            L.append(f"  [盤點] {r}")
+        for g in jb.get("global_news") or []:
+            L.append(f"  [國際] {g}")
+        for c in jb.get("china_fx_macro") or []:
+            L.append(f"  [內地宏觀] {c}")
+        for ra in jb.get("risk_alerts") or []:
+            L.append(f"  [風險預警] {ra}")
     return "\n".join(L).replace("$", "USD ")
 
 def upload_drive(fname, content, url):
@@ -788,6 +930,7 @@ def main():
 
     us_nom = fetch_us_treasury()
     news_items, live_wires = fetch_news()
+    jin10_breakfast = fetch_jin10_breakfast()
     data = {
         "date_str": NOW.strftime("%Y%m%d"),
         "date_display": NOW.strftime("%Y年%m月%d日"),
@@ -806,6 +949,7 @@ def main():
         "calendar": fetch_calendar(),
         "news": news_items,
         "live_wires": live_wires,
+        "jin10_breakfast": jin10_breakfast,
     }
 
     json_path = os.path.join(args.out_dir, "market_data.json")
@@ -837,6 +981,15 @@ def main():
         "assets_with_charts": [k for k, v in {**anchors, **fx_assets, **commodities}.items() if v and v.get("chart")],
         "news_count": len(data["news"]),
         "live_wires": {k: len(v) for k, v in live_wires.items()},
+        "jin10_breakfast": {
+            "issue_date": jin10_breakfast.get("issue_date"),
+            "available_today": jin10_breakfast.get("available_today"),
+            "highlights": len(jin10_breakfast.get("highlights") or []),
+            "market_recap": len(jin10_breakfast.get("market_recap") or []),
+            "global_news": len(jin10_breakfast.get("global_news") or []),
+            "china_fx_macro": len(jin10_breakfast.get("china_fx_macro") or []),
+            "risk_alerts": len(jin10_breakfast.get("risk_alerts") or []),
+        },
         "drive_upload": up_res,
     }, ensure_ascii=False, indent=2))
 
