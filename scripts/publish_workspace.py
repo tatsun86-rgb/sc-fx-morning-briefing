@@ -375,31 +375,31 @@ def get_primary_email():
             return m.group(1)
     raise RuntimeError(f"Could not find primary Gmail address from sendas output:\n{out}")
 
-def create_gmail_draft(market, analysis, date_iso, links):
+def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
     to_email = get_primary_email()
     cov = analysis.get("cover") or {}
     dn = ((market.get("sc_house_view") or {}).get("daily_navigator") or {})
     tg_meta = (((market.get("sc_house_view") or {}).get("targets") or {}).get("meta") or {})
     headline = strip_md(cov.get("headline", "每日外匯晨會簡報"))
     subject = f"[渣打香港 TS 外匯晨會] {date_iso}｜{headline}"
+    date_ymd = date_iso.replace("-", "")
 
-    # Build quick-link buttons
+    # RM-facing links ONLY (ZERO personal Google Docs / Sheets / Drive / Canva links)
     btn_specs = []
-    if links.get("live_url"):
-        btn_specs.append(("🌐 互動簡報網頁（固定網址）", links["live_url"], "#1F4E5F"))
-    if links.get("doc_url"):
-        btn_specs.append(("📄 今日 Google Doc（NotebookLM 直連）", links["doc_url"], "#2B6E52"))
-    if links.get("canva_url"):
-        btn_specs.append(("🎨 今日 Canva 簡報", links["canva_url"], "#6D28D9"))
-    if links.get("sheet_url"):
-        btn_specs.append(("📊 策略戰績與目標表（Sheets）", links["sheet_url"], "#9A6700"))
-    if links.get("folder_url"):
-        btn_specs.append(("📁 Drive 每日歸檔", links["folder_url"], "#56585C"))
+    live_base = (links.get("live_url") or "").rstrip("/")
+    if live_base:
+        btn_specs.append(("🌐 打開互動外匯簡報（固定網址）", f"{live_base}/", "#1F4E5F"))
+        btn_specs.append((f"📅 本期存檔網頁（{date_iso}）", f"{live_base}/archive/{date_ymd}.html", "#2B6E52"))
 
     btns_html = " ".join(
-        f'<a href="{url}" style="display:inline-block;margin:4px 6px 4px 0;padding:8px 13px;'
+        f'<a href="{url}" style="display:inline-block;margin:4px 8px 4px 0;padding:9px 15px;'
         f'background:{bg};color:#FFFFFF;text-decoration:none;border-radius:6px;font-size:13px;font-weight:bold;">{lbl}</a>'
         for lbl, url, bg in btn_specs
+    )
+    offline_note = (
+        '<div style="font-size:12px;color:#56585C;margin:6px 0 14px 0;">'
+        '💡 <strong>閱覽提示：</strong>手機及外網可直接點擊上方固定網址；如需於公司電腦離線閱覽，可直接下載本郵件附件 <code>ts_fx_morning_briefing_' + date_ymd + '.html</code>，以瀏覽器免上網開啟。'
+        '</div>'
     )
 
     pillars = cov.get("rm_briefing_pillars") or [cov.get("rm_briefing_summary", "")]
@@ -427,19 +427,20 @@ def create_gmail_draft(market, analysis, date_iso, links):
 <html><body style="margin:0;padding:18px;background:#FAF9F5;font-family:'Microsoft JhengHei',Arial,sans-serif;color:#2B2D33;">
   <div style="max-width:740px;margin:0 auto;background:#FFFFFF;border:1px solid #D8D4C8;border-radius:10px;overflow:hidden;">
     <div style="background:#1F4E5F;padding:18px 22px;color:#FFFFFF;">
-      <div style="font-size:11px;letter-spacing:1px;color:#F0C97A;font-weight:bold;">STANDARD CHARTERED HK · TREASURY SPECIALIST MORNING BRIEFING</div>
+      <div style="font-size:11px;letter-spacing:1px;color:#F0C97A;font-weight:bold;">STANDARD CHARTERED HK · TREASURY SPECIALIST MORNING FX BRIEFING</div>
       <h2 style="margin:6px 0 4px 0;font-size:19px;color:#FFFFFF;">{headline}</h2>
       <div style="font-size:12px;color:#D8E8EE;">資料基準：{market.get('timestamp_hkt','')} ｜ 渣打日報：{dn.get('date','最新')} ｜ 渣打 3M/12M 目標：{tg_meta.get('date','')}</div>
     </div>
     <div style="padding:18px 22px;">
-      <div style="margin-bottom:16px;">{btns_html}</div>
+      <div>{btns_html}</div>
+      {offline_note}
 
       <div style="background:#F4F3EE;border-left:4px solid #1F4E5F;padding:12px 16px;border-radius:6px;margin-bottom:18px;">
         <div style="font-weight:bold;color:#1F4E5F;font-size:14px;margin-bottom:6px;">🎙️ 晨會 30 秒口播 3 大支柱（RM 內部專用）</div>
         <ol style="margin:0;padding-left:20px;font-size:13.5px;">{pillars_html}</ol>
       </div>
 
-      <div style="font-weight:bold;color:#1F4E5F;font-size:14px;margin-bottom:8px;">🎯 今日 Top 3 Long / Short 純現貨焦點策略</div>
+      <div style="font-weight:bold;color:#1F4E5F;font-size:14px;margin-bottom:8px;">🎯 今日 Top 3 純現貨外匯策略焦點（FX ONLY · 人民幣只做多不做空）</div>
       <table style="width:100%;border-collapse:collapse;font-size:13px;border:1px solid #E2DFD5;margin-bottom:18px;">
         <thead>
           <tr style="background:#1F4E5F;color:#FFFFFF;">
@@ -453,7 +454,7 @@ def create_gmail_draft(market, analysis, date_iso, links):
 
       <div style="font-size:11.5px;color:#56585C;border-top:1px solid #E2DFD5;padding-top:10px;line-height:1.5;">
         <strong>Standard Chartered | 僅限內部使用 Strictly for internal use only</strong><br/>
-        本簡報僅供香港客戶經理（RM）內部晨會及面談客戶參考，僅限純現貨外幣買賣（Spot FX），不構成個人化投資要約。
+        本簡報僅供香港客戶經理（RM）內部晨會及面談客戶參考，僅限純現貨外幣買賣（Spot FX，不含商品交易策略；人民幣僅限做多部署），不構成個人化投資要約。
       </div>
     </div>
   </div>
@@ -470,13 +471,16 @@ def create_gmail_draft(market, analysis, date_iso, links):
         tf.write(body_html)
         tf_path = tf.name
     try:
-        out = run_cli([
+        cmd = [
             "gmail", "mutate", "create-draft",
             "--to", to_email,
             "--subject", subject,
             "--body-file", tf_path,
             "--html"
-        ])
+        ]
+        if html_path and os.path.isfile(html_path):
+            cmd += ["--file", html_path]
+        out = run_cli(cmd)
     finally:
         os.unlink(tf_path)
     return to_email, out
@@ -543,8 +547,8 @@ def main():
         "canva_url": args.canva_url,
     }
 
-    # 5. Create formatted HTML Gmail draft
-    email_addr, draft_out = create_gmail_draft(market, analysis, date_iso, links)
+    # 5. Create formatted HTML Gmail draft (RM-facing links ONLY + offline HTML attachment)
+    email_addr, draft_out = create_gmail_draft(market, analysis, date_iso, links, html_path=args.html)
     links["email"] = email_addr
     links["gmail_draft_output"] = draft_out
 

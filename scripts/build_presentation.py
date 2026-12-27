@@ -242,6 +242,34 @@ def main():
             if "12M" in lbl and t12_raw not in lbl:
                 sys.exit(f"SC_TARGET_ERROR: {k} sc_view_label '{lbl}' does not match official SC 12M target '{sc_tg[k]['t12m']}'")
 
+    # Rule 4: FX-Only Strategies (NO Gold / WTI trading strategies — macro reference only)
+    comm_pat = re.compile(r"\b(WTI|GOLD|XAU|BRENT|OIL)\b|原油|黃金|金價", re.I)
+    for idea in ((analysis.get("cover") or {}).get("top_ideas") or []):
+        ak = str(idea.get("asset_key") or "").strip()
+        pr = str(idea.get("pair") or "")
+        if ak in ("Gold", "WTI") or comm_pat.search(pr):
+            sys.exit(f"STRATEGY_POLICY_ERROR: Commodity trade forbidden in cover.top_ideas (FX only): {ak} / {pr}")
+    for a in (analysis.get("assets") or []):
+        if a.get("key") in ("Gold", "WTI") and a.get("dual_strategy"):
+            sys.exit(f"STRATEGY_POLICY_ERROR: Commodity asset {a.get('key')} must NOT have dual_strategy trading plans (macro info only).")
+
+    # Rule 5: NO Short CNH / RMB (人民幣嚴禁做空 — only LONG CNH / SELL USD/CNH or WAIT/HOLD allowed)
+    short_rmb_pat = re.compile(r"(SHORT\s*CN[HY]|SELL\s*CN[HY]|LONG\s*USD\s*/\s*CN[HY]|BUY\s*USD\s*/\s*CN[HY]|沽空人民幣|造淡人民幣|做空人民幣|看空人民幣|沽空離岸人民幣)", re.I)
+    for idea in ((analysis.get("cover") or {}).get("top_ideas") or []):
+        txt_i = f"{idea.get('dir','')} {idea.get('pair','')} {idea.get('title','')}"
+        if short_rmb_pat.search(txt_i):
+            sys.exit(f"STRATEGY_POLICY_ERROR: Shorting RMB/CNH is strictly forbidden in cover.top_ideas: {txt_i}")
+        if str(idea.get("asset_key") or "") == "CNH" and "LONG" in str(idea.get("dir", "")).upper() and "USD/CNH" in str(idea.get("pair", "")).upper():
+            sys.exit(f"STRATEGY_POLICY_ERROR: LONG USD/CNH (= short RMB) is strictly forbidden: {txt_i}")
+    for a in (analysis.get("assets") or []):
+        if a.get("key") == "CNH" and a.get("dual_strategy"):
+            for role, pl in (a["dual_strategy"] or {}).items():
+                if not isinstance(pl, dict):
+                    continue
+                chk_s = f"{pl.get('badge','')} {pl.get('side','')} {pl.get('trigger','')}"
+                if short_rmb_pat.search(chk_s):
+                    sys.exit(f"STRATEGY_POLICY_ERROR: Shorting RMB/CNH forbidden in CNH dual_strategy.{role}: {pl.get('badge','')}")
+
     photo_cnt = embed_all_photos(analysis, market)
 
     mk_json = json.dumps(market, ensure_ascii=False).replace("</", "<\\/")

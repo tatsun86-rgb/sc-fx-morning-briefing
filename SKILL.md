@@ -17,7 +17,10 @@ description: Automated Standard Chartered Hong Kong Treasury Specialist (TS) mor
   5. **嚴禁模擬 K 線（NO SYNTHETIC OHLCV CHARTS — FAIL-CLOSED）**: All 12 assets' 130-day OHLCV candlestick charts MUST come **100% from real live data fetched by `fetch_fx_data.py`**. If offline, network/DNS failure, or missing real bars occur, **STOP and report the error immediately** — NEVER fabricate, smooth, or simulate price paths (`build_presentation.py` enforces this fail-closed).
   6. **經濟日曆嚴格校準（STRICT CHINESE WEEKDAYS & ZERO PAST/FUTURE DUPLICATION）**: Every calendar date MUST use **Chinese weekday format** (e.g., `12/26(六)`, `12/31(四)`) — **NEVER** English weekdays like `(Sun)` or `(Tue)`. Already-released indicators belong ONLY in `past_48_72h` and MUST NEVER be duplicated into `next_7d`.
   7. **渣打官方目標價逐字對齊（EXACT VERBATIM SC TARGETS）**: Priority #1 Authority = Standard Chartered CIO House View (Daily Navigator + Market Watch + Official Global Market Outlook 3M & 12M targets). Every 3M & 12M target on Page 0 and inside all 12 asset cards MUST match `market_data.json -> sc_house_view.targets` **verbatim** — NEVER estimate from memory or reuse stale numbers. External Tier-1 bank quotes (`Goldman Sachs`, `MUFG`, `ING`, `Rabobank`, `BNY`, `UOB`, `OCBC`, `TD Securities`, `BBH`, `Pepperstone`, `Monex`, etc.) serve as named market-consensus commentary.
-  8. **Warm Ivory Editorial Light Mode ONLY** (`#faf9f5` canvas + `#ffffff` cards + `Noto Serif TC` headlines in HTML; structured Private Bank Editorial styling in `.docx`, Google Doc, Canva, and Gmail HTML draft) — enforced automatically by `assets/template.html`, `scripts/build_docx.py`, and `scripts/publish_workspace.py` (NO Spot FX Risk Calculator section).
+  8. **商品僅作宏觀資訊，交易策略 100% 限外匯（FX-ONLY STRATEGIES — NO COMMODITY TRADES）**: We do NOT trade commodities (`Gold`, `WTI`). Keep Gold & WTI market data, 6M charts, SC 3M/12M targets, and macro/FX-linkage commentary, but **NEVER put Gold or WTI in `cover.top_ideas`** and **NEVER put `dual_strategy` trading entries/targets/stops on `Gold` or `WTI` (`dual_strategy: null`)**!
+  9. **人民幣嚴禁做空（NO SHORT CNH / RMB）**: For `CNH`, **NEVER suggest shorting RMB (`SHORT CNH`, `SELL CNH`, `LONG USD/CNH`, `BUY USD/CNH`, `沽空/造淡人民幣`)** anywhere in `cover.top_ideas` or `CNH.dual_strategy`. `CNH` primary strategy may only be **LONG CNH (買入人民幣／沽 USD/CNH)**, and its tactical card MUST be **HOLD / WAIT (觀望／暫緩買入人民幣)** with `side: "WAIT"`!
+  10. **Gmail 晨會草稿僅限 RM 可用連結與離線檔（CLEAN RM-FORWARDABLE GMAIL DRAFT）**: Inside the Gmail Draft (`publish_workspace.py`), include **ONLY** the fixed briefing URL (`https://tatsun86-rgb.github.io/sc-fx-morning-briefing/`), dated archive URL, and the attached offline standalone `.html` file — **NEVER include personal Google Doc, Google Sheets, Google Drive, or Canva links inside the Gmail Draft** (surface those personal TS links only in the chat reply!).
+  11. **Warm Ivory Editorial Light Mode ONLY** (`#faf9f5` canvas + `#ffffff` cards + `Noto Serif TC` headlines in HTML; structured Private Bank Editorial styling in `.docx`, Google Doc, Canva, and Gmail HTML draft) — enforced automatically by `assets/template.html`, `scripts/build_docx.py`, and `scripts/publish_workspace.py` (NO Spot FX Risk Calculator section).
 
 ## Exact Execution Steps (Every Morning Run)
 
@@ -59,10 +62,12 @@ Write `<scratch>/out/analysis.json` matching the Editorial Briefing Dossier 5-se
     1. **Point 1 (即時重磅事件切入)** — freshest 24–72H real-world event, data surprise, or policymaker speech (with `**bold**` core event).
     2. **Point 2 (央行博弈與渣打 3M/12M 故事線)** — macro/central-bank policy divergence + fundamentals backing SC's official 3M & 12M target price (with `**bold**` targets & policy hook).
     3. **Point 3 (下個焦點事件日程與提早部署理由)** — concrete upcoming 1–4 week catalyst + at most 1–2 memorable round-number levels (with `**bold**` date/event & level).
-  - **TWO-WAY LONG & SHORT STRATEGY (`dual_strategy`)**: Every asset MUST include BOTH directions for pure Spot FX trading:
-    - `primary`: `{ badge ("LONG ..."|"SHORT ..."), side ("BUY"|"SELL"), trigger (with **bold** key trigger), levels ("入場 / 目標 / 止蝕") }`
-    - `tactical`: `{ badge ("SHORT ..."|"LONG ..."), side ("SELL"|"BUY"), trigger (with **bold** counter-event), levels ("觸發 / 短線目標 / 止蝕") }`
-  - Schema per asset: `{ key, tab, title, chart_label, sc_table_stance (concise Traditional Chinese official SC stance with **bold** core point for Page 0 table — ZERO English!), sc_view_label, sc_short_tag, sc_tone ("bull"|"bear"|"neut"|"info"), extra_metric_label, extra_metric_val, live_event, live_impact, rm_selling_points: [3 event-driven RM pitch points], dual_strategy: { primary, tactical }, card2_views: [2 crisp bullets citing SC CIO + named Tier-1 banks], risk_note: "1 concise event-driven risk & key round-number watch level" }`
+  - **PURE FX STRATEGY RULES (`dual_strategy`)**:
+    - For **G10 FX & SGD (`DXY`, `EUR`, `GBP`, `JPY`, `AUD`, `NZD`, `CAD`, `CHF`, `SGD`)**: Include BOTH directions (`primary` + `tactical`) for pure Spot FX trading (`badge`, `side` `"BUY"|"SELL"`, `trigger`, `levels`).
+    - For **`CNH` (離岸人民幣 — 嚴禁做空人民幣)**: `primary` may ONLY be **LONG CNH / 買入人民幣** (`side: "BUY"` or `"SELL"` strictly for `SHORT USD/CNH` meaning buying RMB — badge MUST clearly say `LONG CNH（買入人民幣）`), and `tactical` MUST be **觀望／暫緩買入** (`badge: "HOLD / 暫緩買入人民幣"`, `side: "WAIT"`, NEVER `SHORT CNH` / `LONG USD/CNH`!).
+    - For **`Gold` & `WTI` (商品僅作宏觀資訊，不設交易策略)**: Set `dual_strategy: null`! Their `rm_selling_points` cover **macro & FX-linkage context** (e.g., inflation, US real yields, CAD/EUR/AUD spillover), NEVER Buy/Sell commodity trade recommendations!
+    - **`cover.top_ideas` MUST be 100% FX ONLY** (NEVER Gold, NEVER WTI, NEVER Short CNH!).
+  - Schema per asset: `{ key, tab, title, chart_label, sc_table_stance (concise Traditional Chinese official SC stance with **bold** core point for Page 0 table — ZERO English!), sc_view_label, sc_short_tag, sc_tone ("bull"|"bear"|"neut"|"info"), extra_metric_label, extra_metric_val, live_event, live_impact, rm_selling_points: [3 event-driven RM pitch points; macro FX-linkage for Gold/WTI], dual_strategy: { primary, tactical } | null (MUST be null for Gold & WTI), card2_views: [2 crisp bullets citing SC CIO + named Tier-1 banks], risk_note: "1 concise event-driven risk & key round-number watch level" }`
 - `central_banks`: Array of 7–9 rows (Fed, ECB, BoJ, BoE, RBA, RBNZ, BoC, SNB, PBoC) with `{ bank, short_code, rate, rate_num (number), filter_group ("hawk"|"hold"), stance, stance_tone, macro_context, pricing, sc_implication }` (use `**bold**` key figures/actions).
 - `cb_conclusions`: Array of 3 rich institutional bullets on central bank policy divergence & capital flows (with `**bold**` takeaways).
 - `geopolitics`: `{ section_title, section_deck, events: [{ pill, meta, title, photo_url, photo_query, photo_theme, photo_credit, bullets: [3 bullets with **bold** facts], impacts: [{title, text (with **bold** asset impact)} x3] } x2] }`.
@@ -98,14 +103,14 @@ python3 <scratch>/publish_github.py \
   --analysis <scratch>/out/analysis.json \
   --date YYYYMMDD
 ```
-This pushes today's Warm Ivory HTML to `docs/index.html` (live fixed URL: `https://tatsun86-rgb.github.io/sc-fx-morning-briefing/`), archives `docs/archive/YYYYMMDD.html`, and commits structured JSONs to `archive/YYYYMMDD/` for future backtesting. Verify `GITHUB_PUBLISHED_OK` (if push fails due to transient repo permissions, gracefully continue with `LIVE_URL="https://tatsun86-rgb.github.io/sc-fx-morning-briefing/"` and note the status).
+This pushes today's Warm Ivory HTML to `docs/index.html` (live fixed URL: `https://tatsun86-rgb.github.io/sc-fx-morning-briefing/`), archives `docs/archive/YYYYMMDD.html`, updates `docs/archive/index.json`, and commits structured JSONs to `archive/YYYYMMDD/` for future backtesting. Verify `GITHUB_PUBLISHED_OK` (if push fails due to transient repo permissions, gracefully continue with `LIVE_URL="https://tatsun86-rgb.github.io/sc-fx-morning-briefing/"` and note the status).
 
 ### Step 7: Generate High-Design Canva Presentation (When Canva MCP Tools Are Available)
 - Check your active tool list for Canva MCP tools (e.g., `create-design` / `get-create-design-async-job`; follow `/opt/antigravity/plugins/canva/skills/canva-agent-guide/SKILL.md`).
-- If available, invoke `create-design` to design a **10-page 16:9 Private Bank Editorial Presentation** (`design_type`: presentation) in **Hong Kong Traditional Chinese** with Warm Ivory (`#FAF9F5`) background, Deep Petrol (`#1F4E5F`) headings, clean KPI cards, SC 3M/12M target table, Top 3 Long/Short Spot FX ideas, Top 3 focus currencies, G8 central bank matrix, geopolitics transmission, and HKT calendar (100% Spot FX ONLY, ZERO forbidden terms, ZERO `$`, footer `Standard Chartered | 僅限內部使用 Strictly for internal use only`).
+- If available, invoke `create-design` to design a **10-page 16:9 Private Bank Editorial Presentation** (`design_type`: presentation) in **Hong Kong Traditional Chinese** with Warm Ivory (`#FAF9F5`) background, Deep Petrol (`#1F4E5F`) headings, clean KPI cards, SC 3M/12M target table, Top 3 FX-only Spot strategies (no Gold/WTI trades, no Short CNH), Top 3 FX focus currencies, G8 central bank matrix, geopolitics transmission, and HKT calendar (100% Spot FX ONLY, ZERO forbidden terms, ZERO `$`, footer `Standard Chartered | 僅限內部使用 Strictly for internal use only`).
 - Poll `get-create-design-async-job` if async and capture the Canva edit/view URL (`CANVA_URL`). If Canva tools are unavailable or fail, leave `CANVA_URL=""` and proceed cleanly.
 
-### Step 8: Publish to Google Drive, Native Google Doc (NotebookLM Ready), Google Sheets Tracker & Gmail Draft
+### Step 8: Publish to Google Drive, Native Google Doc (NotebookLM Ready), Google Sheets Tracker & Clean RM Gmail Draft
 Run:
 ```bash
 python3 <scratch>/publish_workspace.py \
@@ -119,8 +124,8 @@ python3 <scratch>/publish_workspace.py \
 ```
 This automatically:
 1. Uploads today's `.docx` into Google Drive folder `SC_FX_Morning_Briefing` as a **native Google Doc** (`SC_FX_晨會簡報底稿_YYYYMMDD`) ready for direct zero-upload import in NotebookLM, plus archives the `.html` dossier.
-2. Appends today's 12 assets' SC 3M/12M snapshot and Top 3 Long/Short ideas into persistent Google Sheet **`SC HK TS FX 每日策略與渣打目標追蹤表`**, and automatically updates prior open strategies' latest spot & directional P&L!
-3. Creates a Warm Ivory styled HTML **Gmail Draft** in the user's mailbox with clickable action buttons to the fixed GitHub Pages URL, today's Google Doc, Canva Deck (if generated), Google Sheet Tracker, Drive Folder, 30-sec 3 pillars, and Top 3 Long/Short table.
+2. Appends today's 12 assets' SC 3M/12M snapshot and Top 3 FX-only strategies into persistent Google Sheet **`SC HK TS FX 每日策略與渣打目標追蹤表`**, and automatically updates prior open strategies' latest spot & directional P&L!
+3. Creates a clean Warm Ivory HTML **Gmail Draft** tailored strictly for forwarding to RMs: contains **ONLY** the fixed briefing URL button, dated archive URL button, attached offline standalone `.html` file, 30-sec 3 pillars, and Top 3 FX-only strategy table (**ZERO personal Google Doc / Sheets / Drive / Canva links in the email body**!).
 Verify `WORKSPACE_PUBLISHED_OK ... compliance=PASS` and read `<scratch>/out/workspace_links.json`.
 
 ### Step 9: Deliver Concise Hong Kong Cantonese Morning Summary

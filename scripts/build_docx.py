@@ -549,12 +549,15 @@ def add_asset_dossier_block(doc, a, market, tg_items, include_chart=False, badge
             bg_hex=HEX_AMBER_BG, border_hex=HEX_AMBER, title_color=C_AMBER
         )
 
-    # 3 Event-Driven RM Selling Points
+    # 3 Event-Driven RM Selling Points (or Macro FX-Linkage Reference for Commodities)
+    is_comm = k in ("Gold", "WTI")
     p_sp = doc.add_paragraph()
     p_sp.paragraph_format.space_before = Pt(2)
     p_sp.paragraph_format.space_after = Pt(2)
     p_sp.paragraph_format.keep_with_next = True
-    r_sp = p_sp.add_run("RM 3 大事件驅動銷售重點（純現貨面談／電話溝通話術）：")
+    r_sp = p_sp.add_run(
+        "宏觀焦點與外匯聯動參考（商品資訊僅供參考，不設交易策略）：" if is_comm else "RM 3 大事件驅動銷售重點（純現貨外匯面談／電話溝通話術）："
+    )
     set_run_font(r_sp, size_pt=9.5, bold=True, color=C_PETROL)
 
     for idx, pt_txt in enumerate((a.get("rm_selling_points") or [])[:3], 1):
@@ -563,28 +566,34 @@ def add_asset_dossier_block(doc, a, market, tg_items, include_chart=False, badge
         pb.paragraph_format.space_before = Pt(1.5)
         pb.paragraph_format.space_after = Pt(2.5)
         pb.paragraph_format.line_spacing = 1.18
-        r_idx = pb.add_run(f"賣點 {idx}｜")
+        r_idx = pb.add_run(f"{'重點' if is_comm else '賣點'} {idx}｜")
         set_run_font(r_idx, size_pt=9.2, bold=True, color=C_PETROL)
         add_rich_runs(pb, pt_txt, size_pt=9.2, color=C_BODY, bold_color=C_INK)
 
-    # Dual Strategy (Long & Short) Table
-    ds = a.get("dual_strategy") or {}
-    pri, tac = ds.get("primary") or {}, ds.get("tactical") or {}
+    # Dual Strategy (FX ONLY; Gold/WTI macro info only; CNH Long or Wait/Hold only)
+    ds = None if is_comm else (a.get("dual_strategy") or {})
+    pri, tac = (ds.get("primary") or {}, ds.get("tactical") or {}) if ds else ({}, {})
     if pri or tac:
         ds_rows = []
-        for role_lbl, pl in [("主線順勢部署（配合渣打方向）", pri), ("戰術逆向捕捉（防範反手風險）", tac)]:
+        for role_lbl, pl in [("主線順勢部署（配合渣打方向）", pri), ("戰術逆向／風險觀望方案", tac)]:
             if not pl:
                 continue
-            is_sell = str(pl.get("side", "")).upper() == "SELL" or "SHORT" in str(pl.get("badge", "")).upper()
+            side_u = str(pl.get("side", "")).upper()
+            bdg_s = str(pl.get("badge", ""))
+            is_wait = side_u in ("WAIT", "HOLD") or "觀望" in bdg_s or "暫緩" in bdg_s
+            is_sell = (not is_wait) and (side_u == "SELL" or "SHORT" in bdg_s.upper())
+            bg_c = HEX_AMBER_BG if is_wait else (HEX_NEG_BG if is_sell else HEX_POS_BG)
+            fg_c = C_AMBER if is_wait else (C_NEG if is_sell else C_POS)
+            r_lbl = "風險觀望（人民幣不做空）" if (k == "CNH" and is_wait) else role_lbl
             ds_rows.append((
-                (f"{pl.get('badge', '')}", HEX_NEG_BG if is_sell else HEX_POS_BG, C_NEG if is_sell else C_POS, True),
-                role_lbl,
+                (bdg_s, bg_c, fg_c, True),
+                r_lbl,
                 pl.get("trigger", ""),
                 (pl.get("levels", ""), None, C_PETROL, True),
             ))
         add_styled_table(
             doc,
-            ["雙向純現貨方向", "策略角色", "事件觸發理據", "參考入場 / 目標 / 止蝕"],
+            ["純現貨外匯方向", "策略角色", "事件觸發理據", "參考入場 / 目標 / 止蝕"],
             ds_rows,
             col_widths=[1.25, 1.35, 2.75, 1.55],
             center_cols=(0,),
@@ -614,7 +623,7 @@ def add_asset_dossier_block(doc, a, market, tg_items, include_chart=False, badge
 # Main Document Builder
 # ---------------------------------------------------------------------------
 def build_docx(market, analysis, out_path):
-    # Fail-closed data, calendar, and SC official target integrity checks
+    # Fail-closed data, calendar, SC official target, FX-only strategy, and No-Short-CNH integrity checks
     req_assets = ["DXY", "EUR", "GBP", "JPY", "AUD", "NZD", "CAD", "CHF", "SGD", "CNH", "Gold", "WTI"]
     for k in req_assets:
         md_k = get_asset_market(market, k)
@@ -659,6 +668,24 @@ def build_docx(market, analysis, out_path):
             if "12M" in lbl and t12_raw not in lbl:
                 sys.exit(f"SC_TARGET_ERROR: {k} sc_view_label '{lbl}' mismatch vs official SC 12M '{sc_tg[k]['t12m']}'")
 
+    comm_pat = re.compile(r"\b(WTI|GOLD|XAU|BRENT|OIL)\b|原油|黃金|金價", re.I)
+    short_rmb_pat = re.compile(r"(SHORT\s*CN[HY]|SELL\s*CN[HY]|LONG\s*USD\s*/\s*CN[HY]|BUY\s*USD\s*/\s*CN[HY]|沽空人民幣|造淡人民幣|做空人民幣|看空人民幣|沽空離岸人民幣)", re.I)
+    for idea in ((analysis.get("cover") or {}).get("top_ideas") or []):
+        ak = str(idea.get("asset_key") or "").strip()
+        pr = str(idea.get("pair") or "")
+        txt_i = f"{idea.get('dir','')} {pr} {idea.get('title','')}"
+        if ak in ("Gold", "WTI") or comm_pat.search(pr):
+            sys.exit(f"STRATEGY_POLICY_ERROR: Commodity trade forbidden in cover.top_ideas (FX only): {ak} / {pr}")
+        if short_rmb_pat.search(txt_i):
+            sys.exit(f"STRATEGY_POLICY_ERROR: Shorting RMB/CNH forbidden in cover.top_ideas: {txt_i}")
+    for a in (analysis.get("assets") or []):
+        if a.get("key") in ("Gold", "WTI") and a.get("dual_strategy"):
+            sys.exit(f"STRATEGY_POLICY_ERROR: Commodity asset {a.get('key')} must NOT have dual_strategy trading plans.")
+        if a.get("key") == "CNH" and a.get("dual_strategy"):
+            for role, pl in (a["dual_strategy"] or {}).items():
+                if isinstance(pl, dict) and short_rmb_pat.search(f"{pl.get('badge','')} {pl.get('side','')} {pl.get('trigger','')}"):
+                    sys.exit(f"STRATEGY_POLICY_ERROR: Shorting RMB/CNH forbidden in CNH dual_strategy.{role}")
+
     doc = Document()
 
     # Page Setup (A4 with balanced editorial margins)
@@ -691,13 +718,13 @@ def build_docx(market, analysis, out_path):
     assets = analysis.get("assets") or []
     asset_by_key = {a["key"]: a for a in assets}
 
-    # Determine Top 3 Focus Assets
+    # Determine Top 3 FX Focus Assets (FX ONLY — never Gold/WTI)
     focus_keys = []
     for idea in (cov.get("top_ideas") or []):
         k = idea.get("asset_key")
-        if k in asset_by_key and k not in focus_keys:
+        if k in asset_by_key and k not in ("Gold", "WTI") and k not in focus_keys:
             focus_keys.append(k)
-    for fb in ("JPY", "NZD", "DXY", "Gold", "AUD"):
+    for fb in ("JPY", "NZD", "EUR", "AUD", "DXY"):
         if len(focus_keys) >= 3:
             break
         if fb in asset_by_key and fb not in focus_keys:

@@ -1086,16 +1086,18 @@
 
       const liveEv = a.live_event || (a.card1_drivers && a.card1_drivers[0]) || "";
       const liveImp = a.live_impact || (a.card1_drivers && a.card1_drivers[1]) || "";
+      const isCommodity = a.key === "Gold" || a.key === "WTI";
+      const isCnh = a.key === "CNH";
       const sellPts = a.rm_selling_points && a.rm_selling_points.length
         ? a.rm_selling_points
         : [a.rm_strategy_note || "", ...(a.card3_tech || [])].filter(Boolean).slice(0, 3);
-      const dual = a.dual_strategy || null;
+      const dual = isCommodity ? null : (a.dual_strategy || null);
 
       document.getElementById("explorer-right-panel").innerHTML = `
         <div class="live-event-box">
           <div class="live-event-head">
-            <span class="live-event-title">⚡ 最新消息與即時匯價影響</span>
-            <span class="delta-pill delta-neg">即時事件 → 匯價影響</span>
+            <span class="live-event-title">⚡ 最新消息與即時市場影響</span>
+            <span class="delta-pill delta-neg">${isCommodity ? "宏觀商品 → 外匯聯動" : "即時事件 → 匯價影響"}</span>
           </div>
           <div class="live-event-row"><strong>最新消息：</strong>${fmtRich(liveEv)}</div>
           <div class="live-event-row"><strong>即時影響：</strong>${fmtRich(liveImp)}</div>
@@ -1103,8 +1105,8 @@
 
         <article class="rm-sell-box">
           <div class="rm-sell-head">
-            <h3>🎯 RM 事件驅動賣點（純現貨 Spot FX）</h3>
-            <span class="delta-pill delta-pos">即時事件 · 央行故事 · 賣客焦點</span>
+            <h3>${isCommodity ? "🌐 宏觀焦點與外匯聯動參考（商品資訊僅供參考，不設交易策略）" : "🎯 RM 事件驅動賣點（純現貨外匯 Spot FX）"}</h3>
+            <span class="delta-pill delta-pos">${isCommodity ? "宏觀背景 · 通脹與匯市傳導" : "即時事件 · 央行故事 · 賣客焦點"}</span>
           </div>
           <ul class="sell-points">
             ${sellPts.map((pt, i) => `<li><span class="sell-num">${i+1}</span><span>${fmtRich(pt)}</span></li>`).join("")}
@@ -1114,17 +1116,22 @@
         ${dual ? `
         <article class="brief-card" style="padding:6px 9px;">
           <div class="brief-card-head" style="margin-bottom:5px;">
-            <h3>⚖️ 雙向現貨策略（做多 Long / 造淡 Short）</h3>
+            <h3>${isCnh ? "⚖️ 純現貨外匯部署（人民幣只做多／觀望，嚴禁造淡人民幣）" : "⚖️ 雙向純現貨外匯策略（做多 Long / 造淡 Short）"}</h3>
             <span class="delta-pill ${pillTone(a.sc_tone)}">${esc(a.sc_view_label)}</span>
           </div>
           <div class="dual-strat-grid">
             ${[dual.primary, dual.tactical].filter(Boolean).map((pl, idx) => {
-              const isShort = String(pl.side || "").toUpperCase() === "SELL" || String(pl.badge || "").toUpperCase().includes("SHORT");
-              return `<div class="dual-card ${isShort?'is-short':'is-long'}">
+              const sideU = String(pl.side || "").toUpperCase();
+              const isWait = sideU === "WAIT" || sideU === "HOLD" || String(pl.badge || "").includes("觀望") || String(pl.badge || "").includes("暫緩");
+              const isShort = !isWait && (sideU === "SELL" || String(pl.badge || "").toUpperCase().includes("SHORT"));
+              const cardCls = isWait ? "" : (isShort ? "is-short" : "is-long");
+              const bdgStyle = isWait ? 'style="background:#fff8e6;color:#785008;border:1px solid #e6c677;"' : "";
+              const roleLbl = idx === 0 ? "主策略 (順渣打)" : (isWait ? "風險觀望（不做空人民幣）" : "逆向 / 短線戰術");
+              return `<div class="dual-card ${cardCls}" ${isWait ? 'style="border-left:4px solid #d99000;background:#fffdf7;"' : ""}>
                 <div class="dual-card-top">
                   <div style="display:flex;align-items:center;gap:5px;">
-                    <span class="dir-badge ${isShort?'dir-short':'dir-long'}">${esc(pl.badge || (isShort?"SHORT":"LONG"))}</span>
-                    <span style="font-size:0.71rem;font-weight:700;color:${idx===0?'var(--secondary)':'var(--on-surface-variant)'};">${idx===0?"主策略 (順渣打)":"逆向 / 短線戰術"}</span>
+                    <span class="dir-badge ${isWait ? "" : (isShort?'dir-short':'dir-long')}" ${bdgStyle}>${esc(pl.badge || (isWait?"HOLD / 觀望":(isShort?"SHORT":"LONG")))}</span>
+                    <span style="font-size:0.71rem;font-weight:700;color:${idx===0?'var(--secondary)':'var(--on-surface-variant)'};">${roleLbl}</span>
                   </div>
                 </div>
                 <div class="dual-card-desc">${fmtRich(pl.trigger)}</div>
@@ -1136,11 +1143,11 @@
         </article>` : `
         <article class="brief-card">
           <div class="brief-card-head">
-            <h3>🏛️ 渣打 CIO House View 與一線投行實名背書</h3>
+            <h3>🏛️ 渣打 CIO 宏觀觀點與一線投行參考（非外匯交易標的）</h3>
             <span class="delta-pill ${pillTone(a.sc_tone)}">${esc(a.sc_view_label)}</span>
           </div>
           <ul class="brief-list">${(a.card2_views || []).map(x => `<li>${fmtRich(x)}</li>`).join("")}</ul>
-          <div class="risk-strip"><strong>主要風險事件與留意關口：</strong>${fmtRich(a.risk_note || "")}</div>
+          <div class="risk-strip"><strong>主要風險事件與外匯聯動觀察：</strong>${fmtRich(a.risk_note || "")}</div>
         </article>`}
       `;
 
