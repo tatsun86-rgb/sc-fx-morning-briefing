@@ -383,22 +383,15 @@ def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
     headline = strip_md(cov.get("headline", "每日外匯晨會簡報"))
     subject = f"[渣打香港 TS 外匯晨會] {date_iso}｜{headline}"
     date_ymd = date_iso.replace("-", "")
+    attach_name = os.path.basename(html_path) if html_path else f"ts_fx_morning_briefing_{date_ymd}.html"
 
-    # RM-facing links ONLY (ZERO personal Google Docs / Sheets / Drive / Canva links)
-    btn_specs = []
-    live_base = (links.get("live_url") or "").rstrip("/")
-    if live_base:
-        btn_specs.append(("🌐 打開互動外匯簡報（固定網址）", f"{live_base}/", "#1F4E5F"))
-        btn_specs.append((f"📅 本期存檔網頁（{date_iso}）", f"{live_base}/archive/{date_ymd}.html", "#2B6E52"))
-
-    btns_html = " ".join(
-        f'<a href="{url}" style="display:inline-block;margin:4px 8px 4px 0;padding:9px 15px;'
-        f'background:{bg};color:#FFFFFF;text-decoration:none;border-radius:6px;font-size:13px;font-weight:bold;">{lbl}</a>'
-        for lbl, url, bg in btn_specs
-    )
-    offline_note = (
-        '<div style="font-size:12px;color:#56585C;margin:6px 0 14px 0;">'
-        '💡 <strong>閱覽提示：</strong>手機及外網可直接點擊上方固定網址；如需於公司電腦離線閱覽，可直接下載本郵件附件 <code>ts_fx_morning_briefing_' + date_ymd + '.html</code>，以瀏覽器免上網開啟。'
+    # STRICT BANK COMPLIANCE: ZERO external URLs (no GitHub, no Google Drive/Docs/Sheets, no Canva).
+    # Offline standalone HTML file attachment ONLY.
+    offline_banner = (
+        '<div style="background:#E8F1F4;border:1px solid #BFD3DA;border-left:4px solid #1F4E5F;'
+        'padding:11px 15px;border-radius:6px;margin-bottom:16px;font-size:13px;color:#181A1F;line-height:1.55;">'
+        f'📎 <strong>離線互動簡報附件：</strong><code>{attach_name}</code><br/>'
+        '<span style="font-size:12px;color:#56585C;">本附件已內嵌全部 12 隻資產真實圖表與新聞圖片，下載後可直接於瀏覽器<strong>完全離線開啟</strong>（不含任何外部雲端連結，嚴守銀行內部合規）。</span>'
         '</div>'
     )
 
@@ -432,15 +425,14 @@ def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
       <div style="font-size:12px;color:#D8E8EE;">資料基準：{market.get('timestamp_hkt','')} ｜ 渣打日報：{dn.get('date','最新')} ｜ 渣打 3M/12M 目標：{tg_meta.get('date','')}</div>
     </div>
     <div style="padding:18px 22px;">
-      <div>{btns_html}</div>
-      {offline_note}
+      {offline_banner}
 
       <div style="background:#F4F3EE;border-left:4px solid #1F4E5F;padding:12px 16px;border-radius:6px;margin-bottom:18px;">
         <div style="font-weight:bold;color:#1F4E5F;font-size:14px;margin-bottom:6px;">🎙️ 晨會 30 秒口播 3 大支柱（RM 內部專用）</div>
         <ol style="margin:0;padding-left:20px;font-size:13.5px;">{pillars_html}</ol>
       </div>
 
-      <div style="font-weight:bold;color:#1F4E5F;font-size:14px;margin-bottom:8px;">🎯 今日 Top 3 純現貨外匯策略焦點（FX ONLY · 人民幣只做多不做空）</div>
+      <div style="font-weight:bold;color:#1F4E5F;font-size:14px;margin-bottom:8px;">🎯 今日 Top 3 純現貨外匯策略焦點（FX ONLY · 人民幣只做多或觀望）</div>
       <table style="width:100%;border-collapse:collapse;font-size:13px;border:1px solid #E2DFD5;margin-bottom:18px;">
         <thead>
           <tr style="background:#1F4E5F;color:#FFFFFF;">
@@ -460,12 +452,18 @@ def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
   </div>
 </body></html>"""
 
-    # Compliance self-audit
+    # Compliance self-audit (including strict zero-external-link check!)
     bad = [w for w in FORBIDDEN_TERMS if re.search(re.escape(w), body_html, re.I)]
     if "$" in body_html:
         bad.append("LITERAL_DOLLAR_SIGN($)")
+    for ext_host in ("github.io", "github.com", "docs.google.com", "drive.google.com", "canva.com", "http://", "https://"):
+        if ext_host in body_html.lower():
+            bad.append(f"EXTERNAL_LINK_FORBIDDEN({ext_host})")
     if bad:
         raise RuntimeError(f"GMAIL_COMPLIANCE_FAIL: {bad}")
+
+    if not html_path or not os.path.isfile(html_path):
+        raise RuntimeError(f"GMAIL_ATTACHMENT_MISSING: Offline HTML file required for RM draft ({html_path})")
 
     with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as tf:
         tf.write(body_html)
@@ -476,10 +474,9 @@ def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
             "--to", to_email,
             "--subject", subject,
             "--body-file", tf_path,
-            "--html"
+            "--html",
+            "--file", html_path,
         ]
-        if html_path and os.path.isfile(html_path):
-            cmd += ["--file", html_path]
         out = run_cli(cmd)
     finally:
         os.unlink(tf_path)
