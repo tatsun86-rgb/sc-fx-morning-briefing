@@ -437,11 +437,14 @@
       .asset-selector { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
     /* ============================================================
-       SC PRIVATE BANK HERITAGE (THEME A) VISUAL SYSTEM & METERS
+       SC PRIVATE BANK HERITAGE (THEME A) — ONE-SCREEN PROPORTIONS
        ============================================================ */
+    .page-grid { gap: 1.35rem; padding: 0.75rem 1rem 1.8rem; max-width: 1420px; }
+    section, header, .sc-house-banner { scroll-margin-top: 10px; }
+
     #sec-cover > .dossier-bar {
       background: linear-gradient(135deg, #092f3b 0%, #0e4656 100%);
-      color: #e2edf0; padding: 11px 18px; border-radius: 10px 10px 0 0;
+      color: #e2edf0; padding: 8px 16px; border-radius: 10px 10px 0 0;
       border-bottom: 2px solid var(--gold-accent); margin-bottom: 0;
     }
     #sec-cover > .dossier-bar .dossier-meta { color: #b7d2da; }
@@ -453,17 +456,18 @@
       background: rgba(255, 255, 255, 0.12); color: #ffffff;
     }
     #sec-cover > h1.title {
-      background: #ffffff; padding: 18px 20px 6px; margin: 0;
+      background: #ffffff; padding: 13px 18px 4px; margin: 0;
       border-left: 1px solid var(--outline-variant); border-right: 1px solid var(--outline-variant);
       color: #0b2c36; letter-spacing: -0.01em;
+      font-size: clamp(1.24rem, 1.05rem + 0.72vw, 1.66rem);
     }
     #sec-cover > p.standfirst {
-      background: #ffffff; padding: 4px 20px 14px; margin: 0;
+      background: #ffffff; padding: 3px 18px 10px; margin: 0;
       border-left: 1px solid var(--outline-variant); border-right: 1px solid var(--outline-variant);
-      color: #365763;
+      color: #365763; font-size: 0.86rem;
     }
     #sec-cover > .quick-nav {
-      background: #faf9f5; padding: 10px 20px 12px; margin-top: 0;
+      background: #faf9f5; padding: 7px 18px 9px; margin-top: 0;
       border: 1px solid var(--outline-variant); border-top: 1px solid var(--surface-container);
       border-radius: 0 0 10px 10px; box-shadow: 0 4px 16px rgba(11, 59, 73, 0.05);
     }
@@ -474,41 +478,91 @@
     .table-wrap, .chart-card, .asset-visual-panel, .geo-card, .aside-box, .rm-sell-box, .brief-card {
       box-shadow: var(--card-shadow);
     }
-    .figure-card { border-top: 3px solid #0b3b49; padding: 12px 14px; }
+    .kpi-grid { gap: 8px; margin-top: 9px; }
+    .figure-card { border-top: 3px solid #0b3b49; padding: 8px 12px; }
     .figure-card:nth-child(4) { border-top-color: #b38b3f; }
-    .figure-card-value { color: #0b3b49; font-size: 1.46rem; }
-    .morning-pitch-card { border-left: 4px solid #b38b3f; padding: 13px 16px; }
-    .morning-pitch-item { background: #f9f8f4; border-color: #e8e5dc; border-radius: 7px; padding: 10px 12px; }
-    .live-strip { border: 1px solid var(--outline-variant); border-top: 3px solid var(--error); border-left: 1px solid var(--outline-variant); padding: 12px 14px; }
+    .figure-card-value { color: #0b3b49; font-size: 1.3rem; margin: 2px 0; }
+    .morning-pitch-card { border-left: 4px solid #b38b3f; padding: 9px 13px; margin-top: 9px; }
+    .morning-pitch-head { padding-bottom: 4px; margin-bottom: 6px; }
+    .morning-pitch-item { background: #f9f8f4; border-color: #e8e5dc; border-radius: 7px; padding: 7px 9px; font-size: 0.77rem; line-height: 1.38; }
+    .live-strip { border: 1px solid var(--outline-variant); border-top: 3px solid var(--error); border-left: 1px solid var(--outline-variant); padding: 9px 12px; margin-top: 9px !important; }
     .live-card { background: #ffffff; border: 1px solid #e6e2d6; border-radius: 8px; box-shadow: 0 2px 8px rgba(11, 59, 73, 0.04); }
-    .live-card-img-wrap { height: 112px; }
-    .ideas-strip { border: 1px solid var(--outline-variant); border-top: 3px solid var(--positive); border-left: 1px solid var(--outline-variant); padding: 12px 14px; }
-    .idea-card { background: #faf9f5; border-radius: 8px; padding: 10px 12px; }
+    .live-card-img-wrap { height: 84px; }
+    .live-card-body { padding: 6px 8px; }
+    .ideas-strip { border: 1px solid var(--outline-variant); border-top: 3px solid var(--positive); border-left: 1px solid var(--outline-variant); padding: 9px 12px; margin-top: 9px !important; }
+    .idea-card { background: #faf9f5; border-radius: 8px; padding: 7px 10px; }
     .idea-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(11, 59, 73, 0.09); }
-    .sc-house-banner { border-top: 3px solid #b38b3f; padding: 15px 16px; }
+    .sc-house-banner { border-top: 3px solid #b38b3f; padding: 10px 13px; margin-top: 10px; }
+    .sc-house-head { margin-bottom: 6px; }
     strong.kw {
       color: #0b3b49; background: none;
       border-bottom: 1.5px solid rgba(179, 139, 63, 0.55); padding: 0 1px;
     }
+
+    /* Compact Zero-Overflow Fixed-Layout Institutional Tables (Fits 1 Screen!) */
+    table.dossier-table {
+      width: 100%; border-collapse: collapse; table-layout: fixed;
+      font-size: 0.76rem;
+    }
     table.dossier-table th {
       background: #f0f4f5; color: #0b3b49; border-bottom: 2px solid #0b3b49;
-      font-size: 0.72rem; letter-spacing: 0.03em; padding: 0.56rem 0.72rem;
+      font-size: 0.69rem; letter-spacing: 0.02em; padding: 0.4rem 0.45rem;
+      overflow: hidden; text-overflow: ellipsis;
     }
+    table.dossier-table td {
+      padding: 0.3rem 0.45rem; border-bottom: 1px solid var(--outline-variant);
+      vertical-align: middle; line-height: 1.32;
+      overflow-wrap: break-word; word-break: break-word;
+    }
+    table.sc-target-table td {
+      padding: 0.28rem 0.44rem !important; font-size: 0.76rem; line-height: 1.3;
+    }
+    .pair-main { font-size: 0.76rem; }
+    .pair-sub { font-size: 0.69rem; margin-left: 3px; }
+    .delta-pill { font-size: 0.66rem; padding: 0.08rem 0.34rem; }
+
+    /* Section 01, 02, 03, 04, 05 One-Screen Proportions */
+    .fx-strength-layout { grid-template-columns: minmax(0, 1.72fr) minmax(0, 0.88fr); gap: 10px; }
     .asset-pill[aria-pressed="true"] {
       background: #0b3b49 !important; border-color: #0b3b49 !important;
       box-shadow: 0 3px 10px rgba(11, 59, 73, 0.22);
     }
     #sec-explorer.onepage-focus { background: #f4f3ee; }
+    canvas.tv-canvas { height: 204px; }
+    .cb-layout { gap: 9px; }
+    .aside-box { padding: 8px 11px; }
+    .aside-box h3 { margin: 0 0 4px 0; font-size: 0.85rem; }
+    .geo-stack { gap: 9px; margin-top: 7px; }
+    .geo-card { padding: 9px 12px; gap: 7px; }
+    .geo-header-row { padding-bottom: 4px; }
+    .geo-body-grid { gap: 10px; }
+    .geo-facts-col { padding: 8px 10px; }
+    .geo-photo-wrap { margin: -8px -10px 7px -10px; height: 106px; }
+    .geo-impacts-col { gap: 5px; }
+    .geo-impact-row { padding: 5px 9px; gap: 2px; }
+    .geo-impact-row h4 { font-size: 0.8rem; }
+    .geo-impact-row p { font-size: 0.76rem; line-height: 1.38; }
+    .calendar-controls { padding: 6px 9px; margin-bottom: 6px; }
+    .field-control { min-height: 30px; font-size: 0.78rem; }
 
-    /* Visual Target Space & Strength Micro-Meters */
-    .viz-meter-wrap { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; min-width: 96px; }
+    /* Compact Visual Micro-Meters (Zero Column Bloat) */
+    .viz-meter-wrap { display: inline-flex; align-items: center; gap: 4px; justify-content: flex-end; max-width: 100%; }
     .viz-track {
-      width: 44px; height: 6px; background: rgba(11, 59, 73, 0.12);
+      width: 26px; height: 5px; background: rgba(11, 59, 73, 0.13);
       border-radius: 99px; overflow: hidden; flex-shrink: 0; display: inline-block;
     }
     .viz-fill { height: 100%; border-radius: 99px; display: block; }
     .viz-fill.pos { background: var(--positive); }
     .viz-fill.neg { background: var(--error); }
+
+    @media (max-width: 980px) {
+      .viz-track { display: none; }
+      table.dossier-table { font-size: 0.74rem; }
+      table.dossier-table th, table.dossier-table td { padding: 0.28rem 0.34rem !important; }
+    }
+    @media (max-width: 740px) {
+      table.dossier-table { table-layout: auto; min-width: 640px; }
+    }
 
     @media print {
       body { background: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -554,14 +608,22 @@
       <div class="fx-strength-layout">
         <div class="table-wrap">
           <table class="dossier-table">
-            <thead><tr><th>排</th><th>貨幣</th><th style="text-align:right;">現價</th><th style="text-align:right;">1D實質</th><th style="text-align:right;">5D實質</th><th>過去 24H 即時事件與驅動</th></tr></thead>
+            <colgroup>
+              <col style="width:5.5%;">
+              <col style="width:14.5%;">
+              <col style="width:9.5%;">
+              <col style="width:14%;">
+              <col style="width:14%;">
+              <col style="width:42.5%;">
+            </colgroup>
+            <thead><tr><th>#</th><th>貨幣</th><th style="text-align:right;">現價</th><th style="text-align:right;">1D實質</th><th style="text-align:right;">5D實質</th><th>過去 24H 即時事件與驅動</th></tr></thead>
             <tbody id="fx-strength-tbody"></tbody>
           </table>
         </div>
         <div class="chart-card">
           <h3 class="chart-card-title" id="fx-chart-title">非美貨幣 1 日實質升跌幅對比 (%)</h3>
           <p class="chart-card-sub">綠條代表相對美元轉強，紅條代表相對美元走弱</p>
-          <canvas id="fxStrengthCanvas" style="width:100%;height:310px;display:block;"></canvas>
+          <canvas id="fxStrengthCanvas" style="width:100%;height:265px;display:block;"></canvas>
         </div>
       </div>
       <div class="meta-strip" id="fx-meta-strip"></div>
@@ -607,7 +669,15 @@
       <div class="cb-layout">
         <div class="table-wrap">
           <table class="dossier-table">
-            <thead><tr><th>央行</th><th style="text-align:right;">現行利率</th><th>近期立場</th><th>最新通脹與經濟脈絡</th><th>市場定價與前瞻</th><th>渣打 CIO 觀點與匯率含義</th></tr></thead>
+            <colgroup>
+              <col style="width:9%;">
+              <col style="width:8.5%;">
+              <col style="width:10.5%;">
+              <col style="width:24%;">
+              <col style="width:23%;">
+              <col style="width:25%;">
+            </colgroup>
+            <thead><tr><th>央行</th><th style="text-align:right;">利率</th><th>近期立場</th><th>最新通脹與經濟脈絡</th><th>市場定價與前瞻</th><th>渣打 CIO 觀點與匯率含義</th></tr></thead>
             <tbody id="cb-tbody"></tbody>
           </table>
         </div>
@@ -615,7 +685,7 @@
           <div class="chart-card">
             <h3 class="chart-card-title">主要央行現行基準利率水準 (%)</h3>
             <p class="chart-card-sub">利率區間以中值繪製對比（單位：%）</p>
-            <canvas id="cbRateCanvas" style="width:100%;height:250px;display:block;"></canvas>
+            <canvas id="cbRateCanvas" style="width:100%;height:185px;display:block;"></canvas>
           </div>
           <aside class="aside-box" id="cb-aside"></aside>
         </div>
@@ -633,14 +703,22 @@
       </div>
       <h2 class="section-title">重磅宏觀數據覆盤與未來 7 日財經日曆</h2>
       <p class="section-deck" id="cal-liquidity-note"></p>
-      <h3 style="margin:10px 0 5px 0;font-size:0.9rem;color:var(--secondary);">過去 48–72 小時已公佈數據覆盤</h3>
-      <div class="table-wrap" style="margin-bottom:12px;">
+      <h3 style="margin:7px 0 4px 0;font-size:0.84rem;color:var(--secondary);">過去 48–72 小時已公佈數據覆盤</h3>
+      <div class="table-wrap" style="margin-bottom:8px;">
         <table class="dossier-table">
+          <colgroup>
+            <col style="width:12.5%;">
+            <col style="width:6%;">
+            <col style="width:7.5%;">
+            <col style="width:21%;">
+            <col style="width:15%;">
+            <col style="width:38%;">
+          </colgroup>
           <thead><tr><th>日期時間 (HKT)</th><th>貨幣</th><th>重要度</th><th>指標 / 事件</th><th>實際 / 預期 / 前值</th><th>市場解讀與匯市反應</th></tr></thead>
           <tbody id="recap-tbody"></tbody>
         </table>
       </div>
-      <h3 style="margin:0 0 5px 0;font-size:0.9rem;color:var(--secondary);">未來 7 日關鍵財經日曆（HKT）</h3>
+      <h3 style="margin:0 0 4px 0;font-size:0.84rem;color:var(--secondary);">未來 7 日關鍵財經日曆（HKT）</h3>
       <div class="calendar-controls">
         <div class="field-group"><label class="field-label" for="cal-ccy">篩選貨幣</label><select class="field-control" id="cal-ccy" onchange="renderCalendar()"></select></div>
         <div class="field-group"><label class="field-label" for="cal-imp">重要等級</label><select class="field-control" id="cal-imp" onchange="renderCalendar()"><option value="ALL">全部等級</option><option value="HIGH">高重要性（紅燈）</option><option value="MED">中重要性（橙燈）</option></select></div>
@@ -648,6 +726,14 @@
       </div>
       <div class="table-wrap">
         <table class="dossier-table">
+          <colgroup>
+            <col style="width:12.5%;">
+            <col style="width:6%;">
+            <col style="width:7.5%;">
+            <col style="width:21%;">
+            <col style="width:15%;">
+            <col style="width:38%;">
+          </colgroup>
           <thead><tr><th>日期時間 (HKT)</th><th>貨幣</th><th>重要性</th><th>事件 / 指標</th><th>預期 / 前值</th><th>交易桌與 RM 觀察重點</th></tr></thead>
           <tbody id="calendar-tbody"></tbody>
         </table>
@@ -919,7 +1005,7 @@
           </div>
         </div>` : ""}
 
-        <div class="sc-house-banner">
+        <div class="sc-house-banner" id="sec-sc-targets">
           <div class="sc-house-head">
             <div>
               <h3>🏛️ 渣打 CIO 官方 House View 3M / 12M 目標價速查表</h3>
@@ -928,13 +1014,22 @@
             <span class="delta-pill delta-info">${esc(tgSourceZh ? (tgSourceZh + " " + (tgMeta.date||"")) : "渣打 CIO 官方預測")}</span>
           </div>
           <div class="table-wrap">
-            <table class="dossier-table sc-target-table" style="font-size:0.8rem;">
+            <table class="dossier-table sc-target-table">
+              <colgroup>
+                <col style="width:15%;">
+                <col style="width:10.5%;">
+                <col style="width:8.5%;">
+                <col style="width:8.5%;">
+                <col style="width:13%;">
+                <col style="width:9.5%;">
+                <col style="width:35%;">
+              </colgroup>
               <thead>
                 <tr>
-                  <th>資產 / 貨幣對</th>
-                  <th style="text-align:right;">最新現價</th>
-                  <th style="text-align:right;">渣打 3M 目標</th>
-                  <th style="text-align:right;">渣打 12M 目標</th>
+                  <th>資產</th>
+                  <th style="text-align:right;">現價</th>
+                  <th style="text-align:right;">3M 目標</th>
+                  <th style="text-align:right;">12M 目標</th>
                   <th style="text-align:right;">12M 空間</th>
                   <th>渣打方向</th>
                   <th>CIO 核心觀點重點</th>
@@ -952,7 +1047,7 @@
                   const imp = calcImplied12m(k, md.spot, tg.t12m);
                   const impW = imp ? Math.min(100, Math.max(12, Math.abs(imp.pct) * 7.5)).toFixed(1) : 0;
                   return `<tr class="clickable-row" onclick="selectAsset('${k}', true)">
-                    <td style="white-space:nowrap;"><span class="pair-main">${esc(pm.code)}</span><span class="pair-sub">${esc(pm.zh)}</span></td>
+                    <td><span class="pair-main">${esc(pm.code)}</span><span class="pair-sub">${esc(pm.zh)}</span></td>
                     <td class="num-cell"><strong>${esc(sp)}</strong></td>
                     <td class="num-cell"><span class="delta-pill delta-neu" style="font-weight:700;color:#142228;">${esc(tg.t3m)}</span></td>
                     <td class="num-cell"><span class="delta-pill delta-info" style="font-weight:700;">${esc(tg.t12m)}</span></td>
@@ -1246,7 +1341,7 @@
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
       const W = Math.max(300, rect.width || 420);
-      const H = onePageActive ? 230 : 222;
+      const H = onePageActive ? 226 : 204;
       canvas.style.height = H + "px";
       canvas.width = W * dpr; canvas.height = H * dpr;
       const ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr);
