@@ -398,17 +398,17 @@ def fetch_calendar():
 
 def tag_ccy(t):
     ps = [
-        ("USD", r"\b(USD|DOLLAR|DXY|FED|FOMC|PCE|NFP)\b|美元|聯儲"),
-        ("EUR", r"\b(EUR|EURO|ECB)\b|歐元|歐央行"),
-        ("GBP", r"\b(GBP|POUND|BOE)\b|英鎊"),
-        ("JPY", r"\b(JPY|YEN|BOJ|UEDA|TOKYO)\b|日圓|日元"),
-        ("AUD", r"\b(AUD|RBA)\b|澳元"),
-        ("NZD", r"\b(NZD|RBNZ)\b|紐元"),
-        ("CAD", r"\b(CAD|BOC)\b|加元"),
-        ("CHF", r"\b(CHF|SNB)\b|瑞郎"),
-        ("CNH", r"\b(CNH|CNY|YUAN|PBOC)\b|人民幣|人行"),
-        ("GOLD", r"\b(GOLD|XAU)\b|黃金"),
-        ("OIL", r"\b(WTI|CRUDE|OIL|BRENT)\b|原油"),
+        ("USD", r"\b(USD|DOLLAR|DXY|FED|FOMC|PCE|NFP)\b|美元|聯儲|联储|美债|美債"),
+        ("EUR", r"\b(EUR|EURO|ECB)\b|歐元|欧元|歐央行|欧央行|欧银|德國|德国|欧元区|歐元區"),
+        ("GBP", r"\b(GBP|POUND|BOE)\b|英鎊|英镑|英伦银行|英倫銀行"),
+        ("JPY", r"\b(JPY|YEN|BOJ|UEDA|TOKYO)\b|日圓|日元|日银|日銀|日本央行|植田"),
+        ("AUD", r"\b(AUD|RBA)\b|澳元|澳联储|澳聯儲"),
+        ("NZD", r"\b(NZD|RBNZ)\b|紐元|纽元|新西兰联储|新西蘭聯儲"),
+        ("CAD", r"\b(CAD|BOC)\b|加元|加拿大央行"),
+        ("CHF", r"\b(CHF|SNB)\b|瑞郎|瑞士央行"),
+        ("CNH", r"\b(CNH|CNY|YUAN|PBOC)\b|人民幣|人民币|人行|离岸|離岸|中国.*工业|中國.*工業"),
+        ("GOLD", r"\b(GOLD|XAU)\b|黃金|黄金|金价|金價"),
+        ("OIL", r"\b(WTI|CRUDE|OIL|BRENT)\b|原油|油价|油價|以色列|伊朗|中东|中東"),
     ]
     return [k for k, p in ps if re.search(p, t, re.I)][:4] or ["MACRO"]
 
@@ -416,6 +416,12 @@ def fetch_news():
     raw, now_u = [], datetime.now(timezone.utc)
     feeds = [
         ("ING", "https://think.ing.com/rss/", True),
+        ("InvHK_FX", "https://hk.investing.com/rss/news_1.rss", False),
+        ("InvHK_Econ", "https://hk.investing.com/rss/news_14.rss", True),
+        ("InvHK_Comm", "https://hk.investing.com/rss/news_11.rss", True),
+        ("InvEN_FX", "https://www.investing.com/rss/news_1.rss", False),
+        ("InvEN_Econ", "https://www.investing.com/rss/news_14.rss", True),
+        ("InvEN_Comm", "https://www.investing.com/rss/news_11.rss", True),
         ("ForexLive", "https://www.forexlive.com/feed", True),
         ("MarketPulse", "https://www.marketpulse.com/feed/", True),
         ("ActionFX", "https://www.actionforex.com/feed", True),
@@ -434,7 +440,7 @@ def fetch_news():
     bad_img = re.compile(r"(investinglive\.com|forexlive\.com|og-image|discover-96|neutral-line|fxsstatic\.com/images/i/[A-Z]{6}\.png|\.svg)", re.I)
     for src, u, strict in feeds:
         try:
-            _, xml = http_get(u, timeout=10)
+            _, xml = http_get(u, timeout=9)
             for it in re.findall(r"<(?:item|entry)>(.*?)</(?:item|entry)>", xml, re.S):
                 tm = re.search(r"<title[^>]*>(.*?)</title>", it, re.S)
                 lm = re.search(r"<link[^>]*>(.*?)</link>", it, re.S) or re.search(r'<link[^>]+href="([^"]+)"', it)
@@ -478,14 +484,48 @@ def fetch_news():
                     raw.append({"src": "CnYes", "title": t, "url": f"https://news.cnyes.com/news/id/{it['newsId']}", "image_url": img_u, "age_h": round(max(0.0, (time.time() - it.get("publishAt", time.time())) / 3600), 1), "body": fb[:1400], "banks": bks, "tags": tag_ccy(t + " " + fb[:250])})
         except Exception:
             pass
+
+    # Merge top high-signal real-time flashes from Jin10 & WallstreetCN into news pool
+    wires = fetch_live_wires()
+    for w_it in (wires.get("jin10") or [])[:6]:
+        if w_it.get("important") or w_it.get("tags") != ["MACRO"]:
+            raw.append({
+                "src": "Jin10",
+                "title": w_it["text"][:90],
+                "url": "https://www.jin10.com/",
+                "image_url": "",
+                "age_h": w_it.get("age_h", 1.0),
+                "body": w_it["text"][:1000],
+                "banks": w_it.get("banks", []),
+                "tags": w_it.get("tags", ["MACRO"]),
+            })
+    for w_it in (wires.get("wallstreetcn") or [])[:5]:
+        if (w_it.get("score") or 0) >= 2 or w_it.get("channel") == "forex":
+            raw.append({
+                "src": "WallstreetCN",
+                "title": (w_it.get("title") or w_it["text"][:80]),
+                "url": "https://wallstreetcn.com/live/forex",
+                "image_url": "",
+                "age_h": w_it.get("age_h", 1.0),
+                "body": w_it["text"][:1000],
+                "banks": w_it.get("banks", []),
+                "tags": w_it.get("tags", ["MACRO"]),
+            })
+
     raw.sort(key=lambda x: (0 if x["banks"] else 1, x["age_h"]))
-    caps = {"ING": 5, "ForexLive": 5, "MarketPulse": 4, "ActionFX": 3, "CNBC": 4, "FXStreetHK": 3, "CnYes": 6, "BIS": 3, "Fed": 2, "ECB": 2, "BoJ": 2, "BoE": 2, "RBA": 2, "RBNZ": 2, "SNB": 2, "BoC": 2}
+    caps = {
+        "ING": 4, "InvHK_FX": 4, "InvHK_Econ": 2, "InvHK_Comm": 2,
+        "InvEN_FX": 4, "InvEN_Econ": 2, "InvEN_Comm": 2,
+        "Jin10": 5, "WallstreetCN": 4,
+        "ForexLive": 3, "MarketPulse": 3, "ActionFX": 3, "CNBC": 3, "FXStreetHK": 3, "CnYes": 4,
+        "BIS": 2, "Fed": 2, "ECB": 2, "BoJ": 2, "BoE": 2, "RBA": 2, "RBNZ": 2, "SNB": 2, "BoC": 2,
+    }
     picks, seen_t, cnt = [], set(), {}
     for w in (24, 48, 72):
         for n in raw:
-            if len(picks) >= 32:
+            if len(picks) >= 42:
                 break
-            if n["age_h"] <= w and n["title"] not in seen_t and len(n["body"]) >= 25 and cnt.get(n["src"], 0) < caps.get(n["src"], 3):
+            if n["age_h"] <= w and n["title"] not in seen_t and len(n["body"]) >= 20 and cnt.get(n["src"], 0) < caps.get(n["src"], 3):
                 picks.append(n)
                 seen_t.add(n["title"])
                 cnt[n["src"]] = cnt.get(n["src"], 0) + 1
@@ -503,7 +543,102 @@ def fetch_news():
                         n["image_url"] = cand
             except Exception:
                 pass
-    return picks
+    return picks, wires
+
+def fetch_live_wires():
+    """Fetch 7x24 real-time Chinese macro/FX flash wires from Jin10 & WallstreetCN (ad-filtered, sanitized)."""
+    out = {"jin10": [], "wallstreetcn": []}
+    now_u = datetime.now(timezone.utc)
+    jin10_ad = re.compile(r"(VIP|冰山预警|点击查看|立享|折加入|赠AI|扫码|下载APP|广告|直播间|实战课|领福利|免费领取)", re.I)
+    geo_fx_ok = re.compile(
+        r"(美元|日元|日圓|欧元|歐元|英镑|英鎊|澳元|纽元|紐元|加元|瑞郎|人民币|人民幣|离岸|港币|港元|"
+        r"外汇|外匯|汇率|匯率|央行|美联储|美聯儲|联储|聯儲|日银|日銀|欧银|歐銀|通胀|通脹|CPI|PCE|GDP|非农|非農|"
+        r"利率|加息|降息|减息|減息|美债|美債|国债|國債|黄金|黃金|原油|油价|油價|关税|關稅|贸易|貿易|芯片|晶片|"
+        r"以色列|伊朗|中东|中東|俄乌|俄烏|特朗普|川普|植田|鲍威尔|鮑威爾|拉加德|工业|工業|PMI|零售|就业|就業)",
+        re.I
+    )
+
+    # 1. Jin10 7x24 Flash Wire
+    try:
+        req = urllib.request.Request(
+            "https://flash-api.jin10.com/get_flash_list?channel=-8200&vip=1",
+            headers={
+                "User-Agent": HDR["User-Agent"],
+                "x-app-id": "bVBF4FyRTn5NJF5n",
+                "x-version": "1.0.0",
+                "Accept": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=8, context=SSL_CTX) as r:
+            jd = json.loads(r.read().decode("utf-8", "ignore"))
+        for it in (jd.get("data") or []):
+            ch_list = it.get("channel") or []
+            if ch_list == [5]:
+                continue
+            d = it.get("data") or {}
+            raw_txt = str(d.get("content") or d.get("title") or "").strip()
+            txt = clean_txt(raw_txt)
+            if not txt or len(txt) < 16 or jin10_ad.search(txt):
+                continue
+            imp = int(it.get("important") or 0)
+            if not imp and not geo_fx_ok.search(txt):
+                continue
+            t_str = str(it.get("time") or "").strip()
+            age_h = 1.0
+            try:
+                # Jin10 timestamps are HKT/CST (UTC+8)
+                dt_hkt = datetime.strptime(t_str, "%Y-%m-%d %H:%M:%S").replace(tzinfo=TZ_HK)
+                age_h = round(max(0.0, (now_u - dt_hkt.astimezone(timezone.utc)).total_seconds() / 3600), 1)
+            except Exception:
+                pass
+            bks = list(dict.fromkeys(BANKS.findall(txt)))
+            out["jin10"].append({
+                "time_hkt": t_str,
+                "important": imp,
+                "age_h": age_h,
+                "tags": tag_ccy(txt),
+                "banks": bks,
+                "text": txt[:500],
+            })
+            if len(out["jin10"]) >= 16:
+                break
+    except Exception:
+        pass
+
+    # 2. WallstreetCN Forex + Global Macro Flash Wire
+    seen_w = set()
+    for ch_key, ch_slug in [("forex", "forex-channel"), ("global", "global-channel")]:
+        try:
+            wd = http_get_json(f"https://api-one-wscn.awtmt.com/apiv1/content/lives?channel={ch_slug}&limit=15", timeout=8)
+            for it in ((wd or {}).get("data") or {}).get("items") or []:
+                title = clean_txt(it.get("title") or "")
+                body = clean_txt(it.get("content_text") or "")
+                txt = f"{title}：{body}" if (title and title not in body) else (body or title)
+                if not txt or len(txt) < 14 or txt[:40] in seen_w:
+                    continue
+                score = int(it.get("score") or 1)
+                if ch_key == "global" and score < 2 and not geo_fx_ok.search(txt):
+                    continue
+                seen_w.add(txt[:40])
+                ts = it.get("display_time") or time.time()
+                dt_hkt = datetime.fromtimestamp(ts, TZ_HK)
+                age_h = round(max(0.0, (time.time() - ts) / 3600), 1)
+                bks = list(dict.fromkeys(BANKS.findall(txt)))
+                out["wallstreetcn"].append({
+                    "channel": ch_key,
+                    "time_hkt": dt_hkt.strftime("%Y-%m-%d %H:%M:%S"),
+                    "score": score,
+                    "age_h": age_h,
+                    "tags": tag_ccy(txt),
+                    "banks": bks,
+                    "title": title[:100],
+                    "text": txt[:500],
+                })
+                if len(out["wallstreetcn"]) >= 15:
+                    break
+        except Exception:
+            pass
+    return out
 
 def build_text_briefing(data):
     L = [f"TIME ANCHOR (HKT): {data['timestamp_hkt']} | 純現貨 Spot FX 數據源 (全轉 USD)\n"]
@@ -652,6 +787,7 @@ def main():
         if "CAD" in fx_assets: hkd_crosses["CAD/HKD"] = round(hkd / fx_assets["CAD"]["spot"], 4)
 
     us_nom = fetch_us_treasury()
+    news_items, live_wires = fetch_news()
     data = {
         "date_str": NOW.strftime("%Y%m%d"),
         "date_display": NOW.strftime("%Y年%m月%d日"),
@@ -668,7 +804,8 @@ def main():
         "hkma": fetch_hkma(),
         "cot": fetch_cot(),
         "calendar": fetch_calendar(),
-        "news": fetch_news(),
+        "news": news_items,
+        "live_wires": live_wires,
     }
 
     json_path = os.path.join(args.out_dir, "market_data.json")
@@ -699,6 +836,7 @@ def main():
         "sc_dn_date": (sc.get("daily_navigator") or {}).get("date"),
         "assets_with_charts": [k for k, v in {**anchors, **fx_assets, **commodities}.items() if v and v.get("chart")],
         "news_count": len(data["news"]),
+        "live_wires": {k: len(v) for k, v in live_wires.items()},
         "drive_upload": up_res,
     }, ensure_ascii=False, indent=2))
 
