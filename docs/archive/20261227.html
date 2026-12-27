@@ -10,42 +10,44 @@
   <style>
     :root {
       color-scheme: light;
-      --background: #faf9f5;
+      --background: #f4f3ee;
       --surface-container-low: #ffffff;
-      --surface-container: #f1efe8;
-      --surface-container-high: #e6e2d6;
-      --on-surface: #17181a;
-      --on-surface-variant: #56585c;
-      --outline: #17181a;
-      --outline-variant: #dedad0;
-      --border-soft: #c8c4b8;
-      --primary: #17181a;
-      --on-primary: #faf9f5;
-      --primary-container: #f2b705;
-      --on-primary-container: #17181a;
-      --secondary: #1f4e5f;
-      --tertiary: #785008;
-      --error: #b42318;
-      --positive: #2b6e52;
-      --positive-bg: #e7f3ed;
-      --error-bg: #fbeae8;
-      --warning: #d99000;
-      --warning-bg: #fff8e6;
-      --secondary-bg: #e6eff2;
+      --surface-container: #eceae2;
+      --surface-container-high: #e2dfd4;
+      --on-surface: #142228;
+      --on-surface-variant: #4f6168;
+      --outline: #0b3b49;
+      --outline-variant: #e3e0d6;
+      --border-soft: #cfd5d3;
+      --primary: #0b3b49;
+      --on-primary: #ffffff;
+      --primary-container: #b38b3f;
+      --on-primary-container: #ffffff;
+      --secondary: #0b3b49;
+      --tertiary: #8c6623;
+      --error: #b3261e;
+      --positive: #0f6b4b;
+      --positive-bg: #e6f4ee;
+      --error-bg: #fceceb;
+      --warning: #b38b3f;
+      --warning-bg: #fbf8f0;
+      --secondary-bg: #e7f0f2;
+      --gold-accent: #c49a45;
       --font-headline: 'Noto Serif TC', 'Source Serif 4', Georgia, serif;
       --font-body: 'Noto Sans TC', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "PingFang HK", sans-serif;
       --font-label: 'Geist Mono', 'Noto Sans TC', ui-monospace, monospace;
-      --rounded: 0.25rem;
-      --rounded-lg: 0.375rem;
-      --badge-radius: 2px;
-      --section-rule: 1.5px solid var(--outline);
+      --rounded: 6px;
+      --rounded-lg: 10px;
+      --badge-radius: 4px;
+      --section-rule: 2px solid var(--outline);
       --card-border: 1px solid var(--outline-variant);
+      --card-shadow: 0 3px 14px rgba(11, 59, 73, 0.055);
     }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       overflow-x: clip; margin: 0; padding: 0;
-      background-color: #faf9f5 !important;
-      color: #17181a !important;
+      background-color: #f4f3ee !important;
+      color: #142228 !important;
       color-scheme: light !important;
       font-family: var(--font-body); font-size: 0.9rem; line-height: 1.5;
       -webkit-font-smoothing: antialiased;
@@ -434,6 +436,80 @@
       .explorer-shell, .live-strip-grid, .ideas-grid, .morning-pitch-list, .dual-strat-grid, .kpi-grid, .calendar-controls { grid-template-columns: 1fr; }
       .asset-selector { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
+    /* ============================================================
+       SC PRIVATE BANK HERITAGE (THEME A) VISUAL SYSTEM & METERS
+       ============================================================ */
+    #sec-cover > .dossier-bar {
+      background: linear-gradient(135deg, #092f3b 0%, #0e4656 100%);
+      color: #e2edf0; padding: 11px 18px; border-radius: 10px 10px 0 0;
+      border-bottom: 2px solid var(--gold-accent); margin-bottom: 0;
+    }
+    #sec-cover > .dossier-bar .dossier-meta { color: #b7d2da; }
+    #sec-cover > .dossier-bar .internal-stamp {
+      background: rgba(196, 154, 69, 0.16); color: #f3d796;
+      border-color: rgba(196, 154, 69, 0.45);
+    }
+    #sec-cover > .dossier-bar .section-index {
+      background: rgba(255, 255, 255, 0.12); color: #ffffff;
+    }
+    #sec-cover > h1.title {
+      background: #ffffff; padding: 18px 20px 6px; margin: 0;
+      border-left: 1px solid var(--outline-variant); border-right: 1px solid var(--outline-variant);
+      color: #0b2c36; letter-spacing: -0.01em;
+    }
+    #sec-cover > p.standfirst {
+      background: #ffffff; padding: 4px 20px 14px; margin: 0;
+      border-left: 1px solid var(--outline-variant); border-right: 1px solid var(--outline-variant);
+      color: #365763;
+    }
+    #sec-cover > .quick-nav {
+      background: #faf9f5; padding: 10px 20px 12px; margin-top: 0;
+      border: 1px solid var(--outline-variant); border-top: 1px solid var(--surface-container);
+      border-radius: 0 0 10px 10px; box-shadow: 0 4px 16px rgba(11, 59, 73, 0.05);
+    }
+    .nav-link.featured {
+      background: linear-gradient(135deg, #0b3b49, #145466); border-color: #0b3b49;
+    }
+    .figure-card, .morning-pitch-card, .live-strip, .ideas-strip, .sc-house-banner,
+    .table-wrap, .chart-card, .asset-visual-panel, .geo-card, .aside-box, .rm-sell-box, .brief-card {
+      box-shadow: var(--card-shadow);
+    }
+    .figure-card { border-top: 3px solid #0b3b49; padding: 12px 14px; }
+    .figure-card:nth-child(4) { border-top-color: #b38b3f; }
+    .figure-card-value { color: #0b3b49; font-size: 1.46rem; }
+    .morning-pitch-card { border-left: 4px solid #b38b3f; padding: 13px 16px; }
+    .morning-pitch-item { background: #f9f8f4; border-color: #e8e5dc; border-radius: 7px; padding: 10px 12px; }
+    .live-strip { border: 1px solid var(--outline-variant); border-top: 3px solid var(--error); border-left: 1px solid var(--outline-variant); padding: 12px 14px; }
+    .live-card { background: #ffffff; border: 1px solid #e6e2d6; border-radius: 8px; box-shadow: 0 2px 8px rgba(11, 59, 73, 0.04); }
+    .live-card-img-wrap { height: 112px; }
+    .ideas-strip { border: 1px solid var(--outline-variant); border-top: 3px solid var(--positive); border-left: 1px solid var(--outline-variant); padding: 12px 14px; }
+    .idea-card { background: #faf9f5; border-radius: 8px; padding: 10px 12px; }
+    .idea-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(11, 59, 73, 0.09); }
+    .sc-house-banner { border-top: 3px solid #b38b3f; padding: 15px 16px; }
+    strong.kw {
+      color: #0b3b49; background: none;
+      border-bottom: 1.5px solid rgba(179, 139, 63, 0.55); padding: 0 1px;
+    }
+    table.dossier-table th {
+      background: #f0f4f5; color: #0b3b49; border-bottom: 2px solid #0b3b49;
+      font-size: 0.72rem; letter-spacing: 0.03em; padding: 0.56rem 0.72rem;
+    }
+    .asset-pill[aria-pressed="true"] {
+      background: #0b3b49 !important; border-color: #0b3b49 !important;
+      box-shadow: 0 3px 10px rgba(11, 59, 73, 0.22);
+    }
+    #sec-explorer.onepage-focus { background: #f4f3ee; }
+
+    /* Visual Target Space & Strength Micro-Meters */
+    .viz-meter-wrap { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; min-width: 96px; }
+    .viz-track {
+      width: 44px; height: 6px; background: rgba(11, 59, 73, 0.12);
+      border-radius: 99px; overflow: hidden; flex-shrink: 0; display: inline-block;
+    }
+    .viz-fill { height: 100%; border-radius: 99px; display: block; }
+    .viz-fill.pos { background: var(--positive); }
+    .viz-fill.neg { background: var(--error); }
+
     @media print {
       body { background: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .quick-nav, .btn-group, .btn, .nav-action, .calendar-controls { display: none !important; }
@@ -874,12 +950,13 @@
                   const stText = translateScStance(tg.stance, k);
                   const bdg = getScBadge(k, stText);
                   const imp = calcImplied12m(k, md.spot, tg.t12m);
+                  const impW = imp ? Math.min(100, Math.max(12, Math.abs(imp.pct) * 7.5)).toFixed(1) : 0;
                   return `<tr class="clickable-row" onclick="selectAsset('${k}', true)">
                     <td style="white-space:nowrap;"><span class="pair-main">${esc(pm.code)}</span><span class="pair-sub">${esc(pm.zh)}</span></td>
                     <td class="num-cell"><strong>${esc(sp)}</strong></td>
-                    <td class="num-cell"><span class="delta-pill delta-neu" style="font-weight:700;color:#17181a;">${esc(tg.t3m)}</span></td>
+                    <td class="num-cell"><span class="delta-pill delta-neu" style="font-weight:700;color:#142228;">${esc(tg.t3m)}</span></td>
                     <td class="num-cell"><span class="delta-pill delta-info" style="font-weight:700;">${esc(tg.t12m)}</span></td>
-                    <td class="num-cell">${imp ? `<span class="delta-pill ${imp.pct>=0?'delta-pos':'delta-neg'}">${esc(imp.text)}</span>` : "--"}</td>
+                    <td class="num-cell">${imp ? `<div class="viz-meter-wrap"><span class="viz-track"><span class="viz-fill ${imp.pct>=0?'pos':'neg'}" style="width:${impW}%;"></span></span><span class="delta-pill ${imp.pct>=0?'delta-pos':'delta-neg'}">${esc(imp.text)}</span></div>` : "--"}</td>
                     <td style="white-space:nowrap;"><span class="delta-pill ${bdg.cls}">${esc(bdg.label)}</span></td>
                     <td style="color:#2b2d30;">${fmtRich(stText)}</td>
                   </tr>`;
@@ -902,15 +979,19 @@
       else if (strengthSort === "5d") rows.sort((a,b) => (b.d5_true||0) - (a.d5_true||0));
       else rows.sort((a,b) => a.ccy.localeCompare(b.ccy));
 
-      document.getElementById("fx-strength-tbody").innerHTML = rows.map((r, i) => `
+      document.getElementById("fx-strength-tbody").innerHTML = rows.map((r, i) => {
+        const w1 = Math.min(100, Math.max(10, Math.abs(r.d1_true||0) * 65)).toFixed(1);
+        const w5 = Math.min(100, Math.max(10, Math.abs(r.d5_true||0) * 28)).toFixed(1);
+        return `
         <tr class="clickable-row ${r.ccy===selectedAssetKey?'selected-row':''}" onclick="selectAsset('${r.ccy}', true)">
           <td class="num-cell" style="text-align:left;font-weight:700;">#${i+1}</td>
-          <td style="white-space:nowrap;"><strong>${esc(r.ccy)}</strong> <span style="color:#56585c;font-size:0.73rem;">${esc(r.pair)}</span></td>
+          <td style="white-space:nowrap;"><strong>${esc(r.ccy)}</strong> <span style="color:#4f6168;font-size:0.73rem;">${esc(r.pair)}</span></td>
           <td class="num-cell"><strong>${r.spot.toFixed(r.dec)}</strong></td>
-          <td class="num-cell"><span class="delta-pill ${(r.d1_true||0)>=0?'delta-pos':'delta-neg'}">${fmtPct(r.d1_true)}</span></td>
-          <td class="num-cell"><span class="delta-pill ${(r.d5_true||0)>=0?'delta-pos':'delta-neg'}">${fmtPct(r.d5_true)}</span></td>
+          <td class="num-cell"><div class="viz-meter-wrap"><span class="viz-track"><span class="viz-fill ${(r.d1_true||0)>=0?'pos':'neg'}" style="width:${w1}%;"></span></span><span class="delta-pill ${(r.d1_true||0)>=0?'delta-pos':'delta-neg'}">${fmtPct(r.d1_true)}</span></div></td>
+          <td class="num-cell"><div class="viz-meter-wrap"><span class="viz-track"><span class="viz-fill ${(r.d5_true||0)>=0?'pos':'neg'}" style="width:${w5}%;"></span></span><span class="delta-pill ${(r.d5_true||0)>=0?'delta-pos':'delta-neg'}">${fmtPct(r.d5_true)}</span></div></td>
           <td style="color:#2b2d30;">${fmtRich(r.driver)}</td>
-        </tr>`).join("");
+        </tr>`;
+      }).join("");
 
       const mKey = strengthSort === "5d" ? "d5_true" : "d1_true";
       document.getElementById("fx-chart-title").textContent = strengthSort === "5d" ? "非美貨幣 5 日實質升跌幅對比 (%)" : "非美貨幣 1 日實質升跌幅對比 (%)";
@@ -956,26 +1037,29 @@
       const ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr);
       ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
       if (!labels.length) return;
-      const padL = 48, padR = 50, padT = 8, padB = 18, plotW = W - padL - padR, plotH = H - padT - padB;
+      const padL = 48, padR = 52, padT = 8, padB = 18, plotW = W - padL - padR, plotH = H - padT - padB;
       const hasNeg = values.some(v => v < 0);
       const minV = hasNeg ? Math.min(-0.15, ...values) * 1.18 : 0, maxV = Math.max(0.15, ...values) * 1.18;
       const xOf = v => padL + (v - minV) / (maxV - minV) * plotW, x0 = xOf(0);
-      ctx.strokeStyle = "#e6e2d6"; ctx.lineWidth = 1; ctx.fillStyle = "#56585c"; ctx.font = "500 9.5px sans-serif"; ctx.textAlign = "center";
+      ctx.strokeStyle = "#e8e5dc"; ctx.lineWidth = 1; ctx.fillStyle = "#4f6168"; ctx.font = "500 9.5px sans-serif"; ctx.textAlign = "center";
       for (let g = 0; g <= 4; g++) {
         const val = minV + (maxV - minV) * (g / 4), x = xOf(val);
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB); ctx.stroke();
         ctx.fillText(val.toFixed(2) + unit, x, H - 4);
       }
-      ctx.strokeStyle = "#17181a"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(x0, padT); ctx.lineTo(x0, H - padB); ctx.stroke();
-      const rowH = plotH / labels.length, barH = Math.min(20, rowH * 0.56);
+      ctx.strokeStyle = "#0b3b49"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x0, padT); ctx.lineTo(x0, H - padB); ctx.stroke();
+      const rowH = plotH / labels.length, barH = Math.min(18, rowH * 0.54);
       labels.forEach((lb, i) => {
         const v = values[i], yMid = padT + (i + 0.5) * rowH, xV = xOf(v);
-        ctx.fillStyle = hasNeg ? (v >= 0 ? "#2b6e52" : "#b42318") : "#1f4e5f";
-        ctx.fillRect(Math.min(x0, xV), yMid - barH / 2, Math.max(2, Math.abs(xV - x0)), barH);
-        ctx.fillStyle = "#17181a"; ctx.font = "600 10.5px monospace"; ctx.textAlign = "right"; ctx.fillText(lb, padL - 6, yMid + 3.5);
-        ctx.fillStyle = hasNeg ? (v >= 0 ? "#2b6e52" : "#b42318") : "#17181a";
+        ctx.fillStyle = hasNeg ? (v >= 0 ? "#0f6b4b" : "#b3261e") : "#0b3b49";
+        const bx = Math.min(x0, xV), bw = Math.max(3, Math.abs(xV - x0)), by = yMid - barH / 2;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx, by, bw, barH, 3); else ctx.rect(bx, by, bw, barH);
+        ctx.fill();
+        ctx.fillStyle = "#0b3b49"; ctx.font = "700 10.5px monospace"; ctx.textAlign = "right"; ctx.fillText(lb, padL - 7, yMid + 3.5);
+        ctx.fillStyle = hasNeg ? (v >= 0 ? "#0f6b4b" : "#b3261e") : "#0b3b49";
         ctx.font = "600 9.5px monospace"; ctx.textAlign = v >= 0 ? "left" : "right";
-        ctx.fillText((hasNeg && v > 0 ? "+" : "") + v.toFixed(2) + unit, v >= 0 ? xV + 4 : xV - 4, yMid + 3.5);
+        ctx.fillText((hasNeg && v > 0 ? "+" : "") + v.toFixed(2) + unit, v >= 0 ? xV + 5 : xV - 5, yMid + 3.5);
       });
     }
 
