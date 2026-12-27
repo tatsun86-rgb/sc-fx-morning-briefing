@@ -126,7 +126,7 @@ python3 <scratch>/publish_workspace.py \
 This automatically:
 1. Uploads today's `.docx` into Google Drive folder `SC_FX_Morning_Briefing` as a **native Google Doc** (`SC_FX_晨會簡報底稿_YYYYMMDD`) ready for direct zero-upload import in NotebookLM, plus archives the `.html` dossier.
 2. Appends today's 12 assets' SC 3M/12M snapshot and Top 3 FX-only strategies into persistent Google Sheet **`SC HK TS FX 每日策略與渣打目標追蹤表`**, and automatically updates prior open strategies' latest spot & directional P&L!
-3. Creates a clean Warm Ivory HTML **Gmail Draft** tailored for internal RM forwarding: embeds **1 featured daily news photo inline (CID)**, contains **ZERO external URLs** and **NO compliance/attachment-instruction banner**, presents the 30-sec 3 pillars and Top 3 FX-only strategy table, and attaches the standalone offline `ts_fx_morning_briefing_YYYYMMDD.html` file!
+3. Creates a clean Warm Ivory HTML **Gmail Draft** addressed to `kevintatsun.ho@sc.com` and the primary Gmail address, tailored for internal RM forwarding: embeds **1 featured daily news photo inline (CID)**, contains **ZERO external URLs** and **NO compliance/attachment-instruction banner**, presents the 30-sec 3 pillars and Top 3 FX-only strategy table, and attaches the standalone offline `ts_fx_morning_briefing_YYYYMMDD.html` file!
 Verify `WORKSPACE_PUBLISHED_OK ... compliance=PASS` and read `<scratch>/out/workspace_links.json`.
 
 ### Step 9: Deliver Concise Hong Kong Cantonese Morning Summary

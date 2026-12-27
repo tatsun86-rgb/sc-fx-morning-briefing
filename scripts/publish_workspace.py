@@ -445,8 +445,16 @@ def pick_and_prepare_hero_photo(market, analysis, date_ymd):
             continue
     return "", "", "", ""
 
+EXTRA_RECIPIENTS = ["kevintatsun.ho@sc.com"]
+
 def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
-    to_email = get_primary_email()
+    primary_email = get_primary_email()
+    recipients = []
+    for addr in [*EXTRA_RECIPIENTS, primary_email]:
+        a = (addr or "").strip()
+        if a and a.lower() not in {x.lower() for x in recipients}:
+            recipients.append(a)
+    to_email = ", ".join(recipients)
     cov = analysis.get("cover") or {}
     dn = ((market.get("sc_house_view") or {}).get("daily_navigator") or {})
     tg_meta = (((market.get("sc_house_view") or {}).get("targets") or {}).get("meta") or {})
