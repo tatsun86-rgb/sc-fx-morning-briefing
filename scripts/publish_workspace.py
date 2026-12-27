@@ -288,12 +288,15 @@ def ensure_and_update_sheet(market, analysis, folder_id, date_iso):
         r_date, r_dir, r_pair = row[0], row[1], row[2]
         if r_date == date_iso:
             continue
-        # Match asset key
+        # Match primary asset key by earliest position in pair label (avoids matching secondary cross like AUD in 'NZD/USD or AUD/NZD')
         matched_k = None
+        best_pos = 10**9
         for k, pm in PAIR_META.items():
-            if pm["pair"] in r_pair or k in r_pair:
-                matched_k = k
-                break
+            for needle in (pm["pair"], k):
+                pos = r_pair.find(needle)
+                if pos != -1 and pos < best_pos:
+                    best_pos = pos
+                    matched_k = k
         if not matched_k:
             continue
         md = get_asset_market(market, matched_k)
