@@ -487,7 +487,7 @@
     .morning-pitch-item { background: #f9f8f4; border-color: #e8e5dc; border-radius: 7px; padding: 7px 9px; font-size: 0.77rem; line-height: 1.38; }
     .live-strip { border: 1px solid var(--outline-variant); border-top: 3px solid var(--error); border-left: 1px solid var(--outline-variant); padding: 9px 12px; margin-top: 9px !important; }
     .live-card { background: #ffffff; border: 1px solid #e6e2d6; border-radius: 8px; box-shadow: 0 2px 8px rgba(11, 59, 73, 0.04); }
-    .live-card-img-wrap { height: 84px; }
+    .live-card-img-wrap { width: 100%; aspect-ratio: 16 / 9; height: auto; max-height: 128px; }
     .live-card-body { padding: 6px 8px; }
     .ideas-strip { border: 1px solid var(--outline-variant); border-top: 3px solid var(--positive); border-left: 1px solid var(--outline-variant); padding: 9px 12px; margin-top: 9px !important; }
     .idea-card { background: #faf9f5; border-radius: 8px; padding: 7px 10px; }
@@ -521,7 +521,7 @@
     .pair-sub { font-size: 0.69rem; margin-left: 3px; }
     .delta-pill { font-size: 0.66rem; padding: 0.08rem 0.34rem; }
 
-    /* Section 01 (Top-Bottom Balanced Stack), 02, 03, 04, 05 One-Screen Proportions */
+    /* Section 01 (Top-Bottom Balanced Stack), 02, 03, 04 (Left-Right Editorial), 05 */
     #sec-fx-strength .fx-strength-top { margin-bottom: 10px; }
     #sec-fx-strength .fx-strength-bottom {
       display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
@@ -546,16 +546,30 @@
     .cb-layout { gap: 9px; }
     .aside-box { padding: 8px 11px; }
     .aside-box h3 { margin: 0 0 4px 0; font-size: 0.85rem; }
-    .geo-stack { gap: 9px; margin-top: 7px; }
-    .geo-card { padding: 9px 12px; gap: 7px; }
-    .geo-header-row { padding-bottom: 4px; }
-    .geo-body-grid { gap: 10px; }
-    .geo-facts-col { padding: 8px 10px; }
-    .geo-photo-wrap { margin: -8px -10px 7px -10px; height: 106px; }
-    .geo-impacts-col { gap: 5px; }
-    .geo-impact-row { padding: 5px 9px; gap: 2px; }
+
+    /* Section 04: Left-Right Magazine Editorial Layout (Photo+Facts Left : Impacts Right) */
+    .geo-stack { gap: 10px; margin-top: 7px; }
+    .geo-card { padding: 10px 13px; gap: 8px; }
+    .geo-header-row { padding-bottom: 5px; }
+    .geo-body-grid {
+      display: grid; grid-template-columns: minmax(240px, 0.92fr) minmax(0, 1.28fr);
+      gap: 12px; align-items: stretch;
+    }
+    .geo-facts-col {
+      padding: 9px 11px; display: flex; flex-direction: column; justify-content: flex-start;
+      border-radius: 8px;
+    }
+    .geo-photo-wrap {
+      position: relative; margin: 0 0 8px 0;
+      width: 100%; aspect-ratio: 16 / 10; height: auto; max-height: 176px;
+      overflow: hidden; border-radius: 6px; border: 1px solid var(--outline-variant);
+      background: #e6e2d6;
+    }
+    .geo-photo { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
+    .geo-impacts-col { gap: 6px; justify-content: space-between; }
+    .geo-impact-row { padding: 6px 10px; gap: 2px; border-radius: 7px; flex: 1; justify-content: center; }
     .geo-impact-row h4 { font-size: 0.8rem; }
-    .geo-impact-row p { font-size: 0.76rem; line-height: 1.38; }
+    .geo-impact-row p { font-size: 0.76rem; line-height: 1.4; }
     .calendar-controls { padding: 6px 9px; margin-bottom: 6px; }
     .field-control { min-height: 30px; font-size: 0.78rem; }
 
@@ -573,9 +587,13 @@
       .viz-track { display: none; }
       table.dossier-table { font-size: 0.74rem; }
       table.dossier-table th, table.dossier-table td { padding: 0.28rem 0.36rem !important; }
+      .geo-body-grid { grid-template-columns: minmax(220px, 0.96fr) minmax(0, 1.22fr); gap: 10px; }
+      .geo-photo-wrap { max-height: 156px; }
     }
     @media (max-width: 740px) {
       #sec-fx-strength .fx-strength-bottom { grid-template-columns: 1fr; }
+      .geo-body-grid { grid-template-columns: 1fr; }
+      .geo-photo-wrap { aspect-ratio: 16 / 9; max-height: 200px; }
       table.dossier-table { table-layout: auto; min-width: 640px; }
     }
 

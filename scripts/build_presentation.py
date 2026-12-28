@@ -104,7 +104,9 @@ def fetch_and_compress_b64(url, target_w=540, target_h=220, quality=76):
         from PIL import Image
     except ImportError:
         return None
-    hdr = HDR_WIKI if "wikimedia.org" in url else HDR_WEB
+    hdr = dict(HDR_WIKI if "wikimedia.org" in url else HDR_WEB)
+    if "investing.com" in url:
+        hdr["Referer"] = "https://hk.investing.com/"
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=12, context=SSL_CTX) as r:
             raw = r.read()
@@ -118,8 +120,8 @@ def fetch_and_compress_b64(url, target_w=540, target_h=220, quality=76):
             im = im.crop((left, 0, left + nw, ih))
         else:
             nh = int(iw / tr)
-            # Top-weighted crop (0.20) preserves heads/faces in editorial wire portraits
-            top = int((ih - nh) * 0.20)
+            # Top-weighted crop (0.18) preserves faces & subjects cleanly
+            top = int((ih - nh) * 0.18)
             im = im.crop((0, top, iw, top + nh))
         im = im.resize((target_w, target_h), Image.Resampling.LANCZOS)
         buf = io.BytesIO()
@@ -144,7 +146,7 @@ def embed_item_photo(item, news_list, used_urls, target_w, target_h):
     if item.get("photo_query"):
         wu = resolve_wiki_photo(item["photo_query"])
         if wu and wu not in used_urls:
-            candidates.append((wu, item.get("photo_credit") or "新聞資料圖片 · Wikimedia"))
+            candidates.append((wu, item.get("photo_credit") or "新聞資料圖片"))
     theme = (item.get("photo_theme") or "").lower().strip()
     if theme in THEME_PHOTOS and THEME_PHOTOS[theme][0] not in used_urls:
         candidates.append(THEME_PHOTOS[theme])
@@ -163,10 +165,10 @@ def embed_all_photos(analysis, market):
     used_urls = set()
     news_list = market.get("news") or []
     for cat in (analysis.get("cover", {}).get("live_catalysts") or []):
-        if embed_item_photo(cat, news_list, used_urls, target_w=480, target_h=188):
+        if embed_item_photo(cat, news_list, used_urls, target_w=480, target_h=270):
             count += 1
     for ev in (analysis.get("geopolitics", {}).get("events") or []):
-        if embed_item_photo(ev, news_list, used_urls, target_w=640, target_h=270):
+        if embed_item_photo(ev, news_list, used_urls, target_w=560, target_h=350):
             count += 1
     return count
 
