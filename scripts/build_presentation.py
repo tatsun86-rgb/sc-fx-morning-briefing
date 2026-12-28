@@ -259,7 +259,8 @@ def main():
         txt_i = f"{idea.get('dir','')} {idea.get('pair','')} {idea.get('title','')}"
         if short_rmb_pat.search(txt_i):
             sys.exit(f"STRATEGY_POLICY_ERROR: Shorting RMB/CNH is strictly forbidden in cover.top_ideas: {txt_i}")
-        if str(idea.get("asset_key") or "") == "CNH" and "LONG" in str(idea.get("dir", "")).upper() and "USD/CNH" in str(idea.get("pair", "")).upper():
+        pair_u = str(idea.get("pair", "")).strip().upper()
+        if str(idea.get("asset_key") or "") == "CNH" and "LONG" in str(idea.get("dir", "")).upper() and pair_u.startswith("USD/CNH"):
             sys.exit(f"STRATEGY_POLICY_ERROR: LONG USD/CNH (= short RMB) is strictly forbidden: {txt_i}")
     for a in (analysis.get("assets") or []):
         if a.get("key") == "CNH" and a.get("dual_strategy"):
