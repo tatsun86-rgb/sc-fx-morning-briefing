@@ -58,8 +58,9 @@ def main():
     ap.add_argument("--sync-code-dir", default="", help="Optional skill dir to sync scripts/assets/SKILL.md")
     args = ap.parse_args()
 
-    # Refresh gh credential helper for git
+    # Refresh gh credential helper for git (critical in fresh scheduled VMs)
     run(["gh", "auth", "status"])
+    run(["gh", "auth", "setup-git"], check=False)
 
     owner, name = args.repo.split("/", 1)
     pages_base = f"https://{owner}.github.io/{name}/"
@@ -116,7 +117,7 @@ def main():
         readme_path = os.path.join(repo_dir, "README.md")
         readme_body = f"""# Standard Chartered HK — TS Morning FX Briefing
 
-Warm Ivory Editorial Interactive Morning FX Briefing for Hong Kong Relationship Managers (RM), updated automatically every morning (Mon–Sun 06:25 HKT).
+SC Private Bank Heritage Interactive Morning FX Briefing for Hong Kong Relationship Managers (RM), updated automatically every morning (Mon–Sun 07:05 HKT).
 
 - **Live Morning Briefing (Fixed URL)**: {pages_base}
 - **Latest Archived Edition ({args.date})**: {pages_base}archive/{args.date}.html
@@ -139,7 +140,10 @@ Warm Ivory Editorial Interactive Morning FX Briefing for Hong Kong Relationship 
         st = run(["git", "status", "--porcelain"], cwd=repo_dir).stdout.strip()
         if st:
             run(["git", "commit", "-m", f"Daily FX Morning Briefing ({args.date})"], cwd=repo_dir)
-            run(["git", "push", "origin", "main"], cwd=repo_dir)
+            r_push = run(["git", "push", "origin", "main"], cwd=repo_dir, check=False)
+            if r_push.returncode != 0:
+                run(["git", "pull", "--rebase", "origin", "main"], cwd=repo_dir, check=False)
+                run(["git", "push", "origin", "main"], cwd=repo_dir)
 
     pages_url = ensure_pages_enabled(args.repo)
     if not pages_url.endswith("/"):

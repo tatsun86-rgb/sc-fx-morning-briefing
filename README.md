@@ -1,6 +1,6 @@
 # Standard Chartered HK — TS Morning FX Briefing
 
-Warm Ivory Editorial Interactive Morning FX Briefing for Hong Kong Relationship Managers (RM), updated automatically every morning (Mon–Sun 06:25 HKT).
+SC Private Bank Heritage Interactive Morning FX Briefing for Hong Kong Relationship Managers (RM), updated automatically every morning (Mon–Sun 07:05 HKT).
 
 - **Live Morning Briefing (Fixed URL)**: https://tatsun86-rgb.github.io/sc-fx-morning-briefing/
 - **Latest Archived Edition (20261227)**: https://tatsun86-rgb.github.io/sc-fx-morning-briefing/archive/20261227.html

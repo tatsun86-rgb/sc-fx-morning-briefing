@@ -26,6 +26,8 @@ FOLDER_NAME = "SC_FX_Morning_Briefing"
 SHEET_TITLE = "SC HK TS FX 每日策略與渣打目標追蹤表"
 TAB_SNAP = "SC目標與每日快照"
 TAB_TRACK = "Top3策略覆盤戰績"
+DEFAULT_FOLDER_ID = "18f8Bl6_MksBbm43r1w_Sz2ZvxQzbBAl-"
+DEFAULT_SHEET_ID = "1jMtHCbyIlFud_Y-TjLW0UPrsyLLMgN_b93iEi20bkno"
 
 PAIR_META = {
     "DXY":  {"pair": "DXY 美元指數", "zh": "美元指數", "inv": False},
@@ -47,16 +49,21 @@ FORBIDDEN_TERMS = [
     "雙貨幣", "累沽", "累購", "WhatsApp", "WeChat", "微信", "FX option"
 ]
 
-def run_cli(cmd, retries=4, base_sleep=12):
+MEDIA_SOURCE_IN_HEADLINE = re.compile(
+    r"(金十數據|金十数据|金十早餐|金十快訊|金十|華爾街見聞|华尔街见闻|Investing\.com|鉅亨網|钜亨网|FXStreet|ActionFX|CnYes|CNBC)",
+    re.I,
+)
+
+def run_cli(cmd, retries=5, base_sleep=15):
     for attempt in range(1, retries + 1):
         res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode == 0:
             return res.stdout.strip()
         err = (res.stderr or "") + "\n" + (res.stdout or "")
-        if any(k in err for k in ("RATE_LIMIT_EXCEEDED", "rateLimitExceeded", "429", "Quota exceeded")):
+        if any(k in err for k in ("RATE_LIMIT_EXCEEDED", "rateLimitExceeded", "429", "Quota exceeded", "backendError", "503")):
             if attempt < retries:
-                wait_s = base_sleep * attempt
-                print(f"[retry {attempt}/{retries}] Rate limit hit on {cmd[0]}; sleeping {wait_s}s...", file=sys.stderr)
+                wait_s = min(65, base_sleep * attempt)
+                print(f"[retry {attempt}/{retries}] Rate limit/transient hit on {cmd[0]}; sleeping {wait_s}s...", file=sys.stderr)
                 time.sleep(wait_s)
                 continue
         raise RuntimeError(f"Command failed ({res.returncode}): {' '.join(cmd)}\n{err.strip()}")
@@ -133,6 +140,8 @@ def parse_id_from_output(out):
     return None
 
 def ensure_drive_folder():
+    if DEFAULT_FOLDER_ID:
+        return DEFAULT_FOLDER_ID
     out = run_cli(["gdrive", "readonly", "search", "--name-exact", FOLDER_NAME, "--type", "folder", "--json"])
     items = json.loads(out) if out else []
     for it in items:
@@ -184,13 +193,14 @@ def upload_or_update_drive(local_path, target_name, folder_id, mime_type=None):
             return fid
 
 def ensure_and_update_sheet(market, analysis, folder_id, date_iso):
-    out = run_cli(["gdrive", "readonly", "search", "--name-exact", SHEET_TITLE, "--type", "spreadsheet", "--json"])
-    items = json.loads(out) if out else []
-    sheet_id = None
-    for it in items:
-        if not it.get("trashed"):
-            sheet_id = it.get("id")
-            break
+    sheet_id = DEFAULT_SHEET_ID or None
+    if not sheet_id:
+        out = run_cli(["gdrive", "readonly", "search", "--name-exact", SHEET_TITLE, "--type", "spreadsheet", "--json"])
+        items = json.loads(out) if out else []
+        for it in items:
+            if not it.get("trashed"):
+                sheet_id = it.get("id")
+                break
 
     newly_created = False
     if not sheet_id:
@@ -466,7 +476,7 @@ def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
     hero_path, hero_cid, hero_title, hero_src = pick_and_prepare_hero_photo(market, analysis, date_ymd)
     hero_block = ""
     if hero_path and hero_cid:
-        cap = f"{hero_title}（{hero_src}）" if hero_title else "當日焦點市場圖片"
+        cap = hero_title if hero_title else "當日市場焦點"
         hero_block = (
             '<div style="margin-bottom:16px;border:1px solid #E2DFD5;border-radius:8px;overflow:hidden;background:#FAF9F5;">'
             f'<img src="cid:{hero_cid}" alt="{cap}" style="display:block;width:100%;max-height:320px;object-fit:cover;border:0;" />'
@@ -498,7 +508,7 @@ def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
     body_html = f"""<!DOCTYPE html>
 <html><body style="margin:0;padding:18px;background:#FAF9F5;font-family:'Microsoft JhengHei',Arial,sans-serif;color:#2B2D33;">
   <div style="max-width:740px;margin:0 auto;background:#FFFFFF;border:1px solid #D8D4C8;border-radius:10px;overflow:hidden;">
-    <div style="background:#1F4E5F;padding:18px 22px;color:#FFFFFF;">
+    <div style="background:#0B3B49;padding:18px 22px;color:#FFFFFF;border-bottom:3px solid #C49A45;">
       <div style="font-size:11px;letter-spacing:1px;color:#F0C97A;font-weight:bold;">STANDARD CHARTERED HK · TREASURY SPECIALIST MORNING FX BRIEFING</div>
       <h2 style="margin:6px 0 4px 0;font-size:19px;color:#FFFFFF;">{headline}</h2>
       <div style="font-size:12px;color:#D8E8EE;">資料基準：{market.get('timestamp_hkt','')} ｜ 渣打日報：{dn.get('date','最新')} ｜ 渣打 3M/12M 目標：{tg_meta.get('date','')}</div>
@@ -506,15 +516,15 @@ def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
     <div style="padding:18px 22px;">
       {hero_block}
 
-      <div style="background:#F4F3EE;border-left:4px solid #1F4E5F;padding:12px 16px;border-radius:6px;margin-bottom:18px;">
-        <div style="font-weight:bold;color:#1F4E5F;font-size:14px;margin-bottom:6px;">🎙️ 晨會 30 秒口播 3 大支柱（RM 內部專用）</div>
+      <div style="background:#F4F3EE;border-left:4px solid #B38B3F;padding:12px 16px;border-radius:6px;margin-bottom:18px;">
+        <div style="font-weight:bold;color:#0B3B49;font-size:14px;margin-bottom:6px;">🎙️ 晨會 30 秒口播 3 大支柱（RM 內部專用）</div>
         <ol style="margin:0;padding-left:20px;font-size:13.5px;">{pillars_html}</ol>
       </div>
 
-      <div style="font-weight:bold;color:#1F4E5F;font-size:14px;margin-bottom:8px;">🎯 今日 Top 3 純現貨外匯策略焦點</div>
+      <div style="font-weight:bold;color:#0B3B49;font-size:14px;margin-bottom:8px;">🎯 今日 Top 3 純現貨外匯策略焦點</div>
       <table style="width:100%;border-collapse:collapse;font-size:13px;border:1px solid #E2DFD5;margin-bottom:18px;">
         <thead>
-          <tr style="background:#1F4E5F;color:#FFFFFF;">
+          <tr style="background:#0B3B49;color:#FFFFFF;">
             <th style="padding:8px 10px;text-align:left;">方向 / 貨幣對</th>
             <th style="padding:8px 10px;text-align:left;">核心主題</th>
             <th style="padding:8px 10px;text-align:left;">事件理據與部署重點</th>
@@ -530,10 +540,13 @@ def create_gmail_draft(market, analysis, date_iso, links, html_path=""):
   </div>
 </body></html>"""
 
-    # Compliance self-audit (including strict zero-external-link check!)
+    # Compliance self-audit (including strict zero-external-link and clean headline check!)
     bad = [w for w in FORBIDDEN_TERMS if re.search(re.escape(w), body_html, re.I)]
     if "$" in body_html:
         bad.append("LITERAL_DOLLAR_SIGN($)")
+    mh = MEDIA_SOURCE_IN_HEADLINE.search(headline)
+    if mh:
+        bad.append(f"HEADLINE_SOURCE_FORBIDDEN({mh.group(0)})")
     for ext_host in ("github.io", "github.com", "docs.google.com", "drive.google.com", "canva.com", "http://", "https://"):
         if ext_host in body_html.lower():
             bad.append(f"EXTERNAL_LINK_FORBIDDEN({ext_host})")
@@ -597,47 +610,62 @@ def main():
             date_iso = time.strftime("%Y-%m-%d")
             date_ymd = date_iso.replace("-", "")
 
-    # 1. Google Drive folder
-    folder_id = ensure_drive_folder()
-    folder_url = f"https://drive.google.com/drive/folders/{folder_id}"
-
-    # 2. Native Google Doc (from .docx -> ready for NotebookLM direct import!)
-    doc_name = f"SC_FX_晨會簡報底稿_{date_ymd}"
-    doc_id = upload_or_update_drive(args.docx, doc_name, folder_id, mime_type="application/vnd.google-apps.document")
-    doc_url = f"https://docs.google.com/document/d/{doc_id}/edit"
-
-    # 3. Archive HTML dossier in Drive
-    html_name = f"ts_fx_morning_briefing_{date_ymd}.html"
-    html_id = upload_or_update_drive(args.html, html_name, folder_id, mime_type=None)
-    html_drive_url = f"https://drive.google.com/file/d/{html_id}/view"
-
-    # 4. Update persistent Google Sheet tracker
-    sheet_id = ensure_and_update_sheet(market, analysis, folder_id, date_iso)
-    sheet_url = f"https://docs.google.com/spreadsheets/d/{sheet_id}/edit"
-
     links = {
         "date": date_iso,
-        "folder_id": folder_id,
-        "folder_url": folder_url,
-        "doc_id": doc_id,
-        "doc_url": doc_url,
-        "html_drive_id": html_id,
-        "html_drive_url": html_drive_url,
-        "sheet_id": sheet_id,
-        "sheet_url": sheet_url,
+        "folder_id": DEFAULT_FOLDER_ID,
+        "folder_url": f"https://drive.google.com/drive/folders/{DEFAULT_FOLDER_ID}",
+        "doc_id": "",
+        "doc_url": "",
+        "html_drive_id": "",
+        "html_drive_url": "",
+        "sheet_id": DEFAULT_SHEET_ID,
+        "sheet_url": f"https://docs.google.com/spreadsheets/d/{DEFAULT_SHEET_ID}/edit",
         "live_url": args.live_url,
         "canva_url": args.canva_url,
+        "warnings": [],
     }
 
-    # 5. Create formatted HTML Gmail draft (RM-facing links ONLY + offline HTML attachment)
+    # 1. PRIORITY #1: Create formatted HTML Gmail draft FIRST (independent of Google Drive rate limits!)
     email_addr, draft_out = create_gmail_draft(market, analysis, date_iso, links, html_path=args.html)
     links["email"] = email_addr
     links["gmail_draft_output"] = draft_out
 
+    # 2. Persistent Google Sheet tracker (uses gsheets API directly via cached DEFAULT_SHEET_ID — zero Drive quota!)
+    try:
+        sheet_id = ensure_and_update_sheet(market, analysis, links["folder_id"], date_iso)
+        links["sheet_id"] = sheet_id
+        links["sheet_url"] = f"https://docs.google.com/spreadsheets/d/{sheet_id}/edit"
+    except Exception as e:
+        links["warnings"].append(f"sheets_update_warn: {str(e)[:220]}")
+        print(f"[warn] Google Sheets update skipped after retries: {e}", file=sys.stderr)
+
+    # 3. Google Drive folder + Native Google Doc (NotebookLM ready) + HTML archive (fault-isolated against Drive 403 rate limits)
+    try:
+        folder_id = ensure_drive_folder()
+        links["folder_id"] = folder_id
+        links["folder_url"] = f"https://drive.google.com/drive/folders/{folder_id}"
+        doc_name = f"SC_FX_晨會簡報底稿_{date_ymd}"
+        doc_id = upload_or_update_drive(args.docx, doc_name, folder_id, mime_type="application/vnd.google-apps.document")
+        links["doc_id"] = doc_id
+        links["doc_url"] = f"https://docs.google.com/document/d/{doc_id}/edit"
+    except Exception as e:
+        links["warnings"].append(f"drive_doc_warn: {str(e)[:220]}")
+        print(f"[warn] Google Drive Doc upload skipped after retries: {e}", file=sys.stderr)
+
+    try:
+        html_name = f"ts_fx_morning_briefing_{date_ymd}.html"
+        html_id = upload_or_update_drive(args.html, html_name, links["folder_id"], mime_type=None)
+        links["html_drive_id"] = html_id
+        links["html_drive_url"] = f"https://drive.google.com/file/d/{html_id}/view"
+    except Exception as e:
+        links["warnings"].append(f"drive_html_warn: {str(e)[:220]}")
+        print(f"[warn] Google Drive HTML archive skipped after retries: {e}", file=sys.stderr)
+
     with open(args.out_manifest, "w", encoding="utf-8") as f:
         json.dump(links, f, ensure_ascii=False, indent=2)
 
-    print(f"WORKSPACE_PUBLISHED_OK: doc={doc_url} | sheet={sheet_url} | folder={folder_url} | gmail_draft_to={email_addr} | compliance=PASS")
+    warn_tag = f" | warnings={len(links['warnings'])}" if links["warnings"] else ""
+    print(f"WORKSPACE_PUBLISHED_OK: gmail_draft_to={email_addr} | doc={links['doc_url'] or 'rate_limited'} | sheet={links['sheet_url']} | folder={links['folder_url']}{warn_tag} | compliance=PASS")
 
 if __name__ == "__main__":
     main()

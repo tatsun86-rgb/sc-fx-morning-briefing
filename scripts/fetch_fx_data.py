@@ -49,44 +49,54 @@ def clean_txt(t):
     return re.sub(r"\s+", " ", t).strip().replace("$", "USD ")
 
 def fetch_sc_targets():
+    from concurrent.futures import ThreadPoolExecutor
     targets = {}
     meta = {"source": None, "date": None, "url": None}
-    # 1. Search latest Global Market Outlook (usually published monthly on Fridays)
-    for db in range(48):
-        dt = NOW - timedelta(days=db)
-        if dt.weekday() >= 5:
-            continue
+    # 1. Search latest Global Market Outlook (usually published monthly on Fridays) — concurrent probe for speed
+    cand_dates = [NOW - timedelta(days=db) for db in range(48) if (NOW - timedelta(days=db)).weekday() < 5]
+
+    def _probe_gmo(dt):
         u = f"https://www.sc.com/hk/market-outlook/global-market-outlook-{dt.day}-{dt.month}-{dt.year}/"
         try:
-            st, raw = http_get(u, timeout=8)
-            if st != 200 or "Forecasts:" not in raw:
-                continue
-            meta = {"source": "SC Global Market Outlook", "date": dt.strftime("%Y/%m/%d"), "url": u}
-            for h in re.findall(r"<h[45][^>]*>(.*?)</h[45]>", raw, re.S | re.I):
-                parts = [clean_txt(x) for x in re.split(r"<br\s*/?>|</strong>", h, flags=re.I) if clean_txt(x)]
-                joined = " | ".join(parts)
-                m = re.search(r"\b(EUR/USD|GBP/USD|USD/CHF|USD/JPY|AUD/USD|NZD/USD|USD/CAD|USD/SGD|USD/CNH)\b", joined)
-                fm = re.search(r"Forecasts?:\s*([0-9.,]+)\s*\(3m\)\s*;\s*([0-9.,]+)\s*\(12m\)", joined, re.I)
-                if m and fm:
-                    pair = m.group(1)
-                    key = pair.split("/")[0] if not pair.startswith("USD/") else pair.split("/")[1]
-                    stance = parts[1] if len(parts) > 2 else "SC CIO House View"
-                    targets[key] = {"pair": pair, "t3m": fm.group(1), "t12m": fm.group(2), "stance": stance}
-            txt = clean_txt(re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", raw, flags=re.S | re.I))
-            dm3 = re.search(r"three-month US Dollar Index \(DXY\) forecast of\s*([0-9.]+)", txt, re.I)
-            dm12 = re.search(r"forecast the DXY at\s*([0-9.]+)\s*in 12 months", txt, re.I)
-            if dm3 or dm12:
-                targets["DXY"] = {"pair": "DXY", "t3m": dm3.group(1).rstrip(".") if dm3 else "N/A", "t12m": dm12.group(1).rstrip(".") if dm12 else "N/A", "stance": "Near-term consolidation; 12M gradual decline"}
-            gm = re.search(r"gold to a ([A-Za-z]+) allocation.*?three-\s*and\s*12-month price targets to USD\s*([0-9,]+)/oz and USD\s*([0-9,]+)/oz", txt, re.I)
-            if gm:
-                targets["Gold"] = {"pair": "XAU/USD", "t3m": "USD " + gm.group(2), "t12m": "USD " + gm.group(3), "stance": gm.group(1) + " allocation"}
-            wm = re.search(r"three-\s*and\s*12-\s*month West Texas Intermediate \(WTI\) oil price forecasts of USD\s*([0-9,]+)/bbl and USD\s*([0-9,]+)/bbl", txt, re.I)
-            if wm:
-                targets["WTI"] = {"pair": "WTI Crude", "t3m": "USD " + wm.group(1), "t12m": "USD " + wm.group(2), "stance": "Improving supply fundamentals"}
-            if len(targets) >= 8:
-                break
+            st, raw = http_get(u, timeout=6)
+            if st == 200 and "Forecasts:" in raw:
+                return dt, u, raw
         except Exception:
             pass
+        return None
+
+    found = None
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for res in ex.map(_probe_gmo, cand_dates):
+            if res:
+                found = res
+                break
+
+    if found:
+        dt, u, raw = found
+        meta = {"source": "SC Global Market Outlook", "date": dt.strftime("%Y/%m/%d"), "url": u}
+        for h in re.findall(r"<h[45][^>]*>(.*?)</h[45]>", raw, re.S | re.I):
+            parts = [clean_txt(x) for x in re.split(r"<br\s*/?>|</strong>", h, flags=re.I) if clean_txt(x)]
+            joined = " | ".join(parts)
+            m = re.search(r"\b(EUR/USD|GBP/USD|USD/CHF|USD/JPY|AUD/USD|NZD/USD|USD/CAD|USD/SGD|USD/CNH)\b", joined)
+            fm = re.search(r"Forecasts?:\s*([0-9.,]+)\s*\(3m\)\s*;\s*([0-9.,]+)\s*\(12m\)", joined, re.I)
+            if m and fm:
+                pair = m.group(1)
+                key = pair.split("/")[0] if not pair.startswith("USD/") else pair.split("/")[1]
+                stance = parts[1] if len(parts) > 2 else "SC CIO House View"
+                targets[key] = {"pair": pair, "t3m": fm.group(1), "t12m": fm.group(2), "stance": stance}
+        txt = clean_txt(re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", raw, flags=re.S | re.I))
+        dm3 = re.search(r"three-month US Dollar Index \(DXY\) forecast of\s*([0-9.]+)", txt, re.I)
+        dm12 = re.search(r"forecast the DXY at\s*([0-9.]+)\s*in 12 months", txt, re.I)
+        if dm3 or dm12:
+            targets["DXY"] = {"pair": "DXY", "t3m": dm3.group(1).rstrip(".") if dm3 else "N/A", "t12m": dm12.group(1).rstrip(".") if dm12 else "N/A", "stance": "Near-term consolidation; 12M gradual decline"}
+        gm = re.search(r"gold to a ([A-Za-z]+) allocation.*?three-\s*and\s*12-month price targets to USD\s*([0-9,]+)/oz and USD\s*([0-9,]+)/oz", txt, re.I)
+        if gm:
+            targets["Gold"] = {"pair": "XAU/USD", "t3m": "USD " + gm.group(2), "t12m": "USD " + gm.group(3), "stance": gm.group(1) + " allocation"}
+        wm = re.search(r"three-\s*and\s*12-\s*month West Texas Intermediate \(WTI\) oil price forecasts of USD\s*([0-9,]+)/bbl and USD\s*([0-9,]+)/bbl", txt, re.I)
+        if wm:
+            targets["WTI"] = {"pair": "WTI Crude", "t3m": "USD " + wm.group(1), "t12m": "USD " + wm.group(2), "stance": "Improving supply fundamentals"}
+
     # 2. Fallback / supplement from SC HK FX Market Hub if missing
     if len(targets) < 6:
         try:
@@ -116,18 +126,17 @@ def fetch_sc_targets():
     return {"meta": meta, "items": targets}
 
 def fetch_sc_house_view():
+    from concurrent.futures import ThreadPoolExecutor
     out = {"daily_navigator": None, "market_watch": None, "targets": fetch_sc_targets()}
+    cand_dates = [NOW - timedelta(days=db) for db in range(36) if (NOW - timedelta(days=db)).weekday() < 5]
     for key, slug, label in [
         ("daily_navigator", "daily-navigator", "Daily Navigator"),
         ("market_watch", "market-watch", "Market Watch"),
     ]:
-        for db in range(18):
-            dt = NOW - timedelta(days=db)
-            if dt.weekday() >= 5:
-                continue
+        def _probe(dt):
             u = f"https://www.sc.com/hk/market-outlook/{slug}-{dt.day}-{dt.month}-{dt.year}/"
             try:
-                st, raw = http_get(u, timeout=8)
+                st, raw = http_get(u, timeout=6)
                 if st == 200 and (label.lower() in raw.lower() or slug in raw.lower()):
                     raw = re.sub(r"<(script|style|nav|footer|header)[^>]*>.*?</\1>", " ", raw, flags=re.S | re.I)
                     ps = []
@@ -137,14 +146,16 @@ def fetch_sc_house_view():
                             if t not in ps:
                                 ps.append(t)
                     if ps:
-                        out[key] = {
-                            "date": dt.strftime("%Y/%m/%d"),
-                            "url": u,
-                            "paragraphs": ps[:16],
-                        }
-                        break
+                        return {"date": dt.strftime("%Y/%m/%d"), "url": u, "paragraphs": ps[:16]}
             except Exception:
                 pass
+            return None
+
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            for res in ex.map(_probe, cand_dates):
+                if res:
+                    out[key] = res
+                    break
     return out
 
 def calc_sma_arr(vals, p):
@@ -220,26 +231,32 @@ def fetch_yahoo_asset(sym, dec, fb=None, with_chart=True):
     except Exception:
         pass
 
-    # 2. 1Y Daily OHLCV for technicals + 6M chart bars
+    # 2. 1Y Daily OHLCV for technicals + 6M chart bars (with 2-attempt retry on transient Yahoo hiccups)
     bars = []
     for try_sym in ([sym, fb] if fb else [sym]):
-        try:
-            j = http_get_json(f"{YH}{try_sym}?interval=1d&range=1y", timeout=10)
-            r = (j.get("chart", {}).get("result") or [None])[0] if j else None
-            if not r:
-                continue
-            ts = r.get("timestamp", [])
-            q = r["indicators"]["quote"][0]
-            tmp = []
-            for t, o, h, l, c in zip(ts, q.get("open", []), q.get("high", []), q.get("low", []), q.get("close", [])):
-                if None not in (o, h, l, c) and c > 0:
-                    dstr = datetime.fromtimestamp(t, tz=timezone.utc).strftime("%Y-%m-%d")
-                    tmp.append((dstr, float(o), float(h), float(l), float(c)))
-            if len(tmp) >= 35:
-                bars = tmp
-                break
-        except Exception:
-            pass
+        for attempt in range(2):
+            try:
+                j = http_get_json(f"{YH}{try_sym}?interval=1d&range=1y", timeout=10)
+                r = (j.get("chart", {}).get("result") or [None])[0] if j else None
+                if not r:
+                    if attempt == 0:
+                        time.sleep(0.6)
+                    continue
+                ts = r.get("timestamp", [])
+                q = r["indicators"]["quote"][0]
+                tmp = []
+                for t, o, h, l, c in zip(ts, q.get("open", []), q.get("high", []), q.get("low", []), q.get("close", [])):
+                    if None not in (o, h, l, c) and c > 0:
+                        dstr = datetime.fromtimestamp(t, tz=timezone.utc).strftime("%Y-%m-%d")
+                        tmp.append((dstr, float(o), float(h), float(l), float(c)))
+                if len(tmp) >= 35:
+                    bars = tmp
+                    break
+            except Exception:
+                if attempt == 0:
+                    time.sleep(0.6)
+        if bars:
+            break
 
     if spot is None and bars:
         spot = bars[-1][4]

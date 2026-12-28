@@ -270,6 +270,53 @@ def main():
                 if short_rmb_pat.search(chk_s):
                     sys.exit(f"STRATEGY_POLICY_ERROR: Shorting RMB/CNH forbidden in CNH dual_strategy.{role}: {pl.get('badge','')}")
 
+    # Rule 6: NO media/wire source names in headlines or event titles (標題嚴禁出現新聞來源名)
+    media_src_pat = re.compile(
+        r"(金十數據|金十数据|金十早餐|金十快訊|金十|華爾街見聞|华尔街见闻|Investing\.com|鉅亨網|钜亨网|FXStreet|ActionFX|CnYes|CNBC)",
+        re.I,
+    )
+    headline_fields = [
+        ("cover.headline", (analysis.get("cover") or {}).get("headline", "")),
+        ("cover.subheadline", (analysis.get("cover") or {}).get("subheadline", "")),
+    ]
+    for idx, c in enumerate((analysis.get("cover") or {}).get("live_catalysts") or []):
+        headline_fields.append((f"cover.live_catalysts[{idx}].event", c.get("event", "")))
+    for idx, ti in enumerate((analysis.get("cover") or {}).get("top_ideas") or []):
+        headline_fields.append((f"cover.top_ideas[{idx}].title", ti.get("title", "")))
+    for idx, ev in enumerate((analysis.get("geopolitics") or {}).get("events") or []):
+        headline_fields.append((f"geopolitics.events[{idx}].title", ev.get("title", "")))
+    for a in (analysis.get("assets") or []):
+        headline_fields.append((f"assets[{a.get('key')}].live_event", a.get("live_event", "")))
+    for fld, val in headline_fields:
+        mh = media_src_pat.search(str(val or ""))
+        if mh:
+            sys.exit(f"HEADLINE_SOURCE_FORBIDDEN: Media source '{mh.group(0)}' not allowed in {fld}: {val}")
+
+    # Rule 7: Mandatory substantive Long/Short rationale in dual_strategy for all 10 FX assets
+    dir_pat = re.compile(r"\b(LONG|SHORT|BUY|SELL)\b|做多|造淡|買入|沽空|看升|看跌", re.I)
+    for a in (analysis.get("assets") or []):
+        ak = a.get("key")
+        if ak in ("Gold", "WTI"):
+            continue
+        ds = a.get("dual_strategy") or {}
+        if not isinstance(ds, dict) or not ds.get("primary") or not ds.get("tactical"):
+            sys.exit(f"STRATEGY_RATIONALE_ERROR: FX asset {ak} must have both dual_strategy.primary and dual_strategy.tactical.")
+        for role in ("primary", "tactical"):
+            pl = ds.get(role) or {}
+            bdg = str(pl.get("badge", "")).strip()
+            trg = re.sub(r"\*\*", "", str(pl.get("trigger", ""))).strip()
+            is_wait_cnh = (ak == "CNH" and role == "tactical")
+            min_len = 18 if is_wait_cnh else 24
+            if len(trg) < min_len:
+                sys.exit(
+                    f"STRATEGY_RATIONALE_ERROR: {ak}.dual_strategy.{role}.trigger is too short ({len(trg)} chars < {min_len}). "
+                    f"Must explain concrete macro/event rationale for {'WAIT/HOLD' if is_wait_cnh else 'LONG/SHORT'}, not bare price levels: '{trg}'"
+                )
+            if not is_wait_cnh and not dir_pat.search(bdg):
+                sys.exit(
+                    f"STRATEGY_RATIONALE_ERROR: {ak}.dual_strategy.{role}.badge must state clear LONG/SHORT direction (e.g. 'LONG DXY' / 'SHORT EUR/USD'), got: '{bdg}'"
+                )
+
     photo_cnt = embed_all_photos(analysis, market)
 
     mk_json = json.dumps(market, ensure_ascii=False).replace("</", "<\\/")
