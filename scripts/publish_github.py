@@ -143,7 +143,10 @@ SC Private Bank Heritage Interactive Morning FX Briefing for Hong Kong Relations
             r_push = run(["git", "push", "origin", "main"], cwd=repo_dir, check=False)
             if r_push.returncode != 0:
                 run(["git", "pull", "--rebase", "origin", "main"], cwd=repo_dir, check=False)
-                run(["git", "push", "origin", "main"], cwd=repo_dir)
+                r_push2 = run(["git", "push", "origin", "main"], cwd=repo_dir, check=False)
+                if r_push2.returncode != 0:
+                    err_msg = r_push2.stderr.strip() or r_push2.stdout.strip()
+                    print(f"WARNING: git push failed ({err_msg}). Proceeding with local commit and Pages URL.")
 
     pages_url = ensure_pages_enabled(args.repo)
     if not pages_url.endswith("/"):

@@ -1006,38 +1006,88 @@ def build_docx(market, analysis, out_path):
     )
 
     # =========================================================================
-    # SECTION 8: 雙軸重大政經變局與跨資產傳導鏈條（對應 Slide 9）
+    # SECTION 8: 最熱門重點市場事件深度解構與跨資產傳導（對應 Slide 9）
     # =========================================================================
+    ht = analysis.get("hot_topics") or {}
+    ht_events = ht.get("events") or []
     geo = analysis.get("geopolitics") or {}
-    add_section_heading(
-        doc,
-        "第八部分",
-        geo.get("section_title", "重大政經事件與跨資產傳導"),
-        f"【建議設計為 Slide 9】左右雙欄結構，每欄上方放新聞主題與 3 個關鍵進展，下方以箭咀流程圖展示 3 條資產傳導路徑。{geo.get('section_deck', '')}"
-    )
-    for idx_e, ev in enumerate((geo.get("events") or [])[:2], 1):
-        add_sub_heading(doc, f"主線 0{idx_e}｜{ev.get('pill', '')}：{strip_md(ev.get('title', ''))}（{ev.get('meta', '')}）", accent_color=C_PETROL if idx_e == 1 else C_NEG)
-        if ev.get("photo_credit"):
-            pc = doc.add_paragraph()
-            pc.paragraph_format.space_before = Pt(0)
-            pc.paragraph_format.space_after = Pt(3)
-            r_pc = pc.add_run(f"建議視覺配圖場景：{ev['photo_credit']}")
-            set_run_font(r_pc, size_pt=8.5, bold=True, color=C_MUTED)
-        for b in (ev.get("bullets") or [])[:3]:
-            pb = doc.add_paragraph()
-            pb.paragraph_format.left_indent = Inches(0.18)
-            pb.paragraph_format.space_before = Pt(1.5)
-            pb.paragraph_format.space_after = Pt(2)
-            pb.paragraph_format.line_spacing = 1.16
-            add_rich_runs(pb, f"• {b}", size_pt=9.1, color=C_BODY, bold_color=C_INK)
-        imp_rows = []
-        for j, im in enumerate((ev.get("impacts") or [])[:3], 1):
-            imp_rows.append((
-                (f"傳導路徑 0{j}", HEX_PETROL_BG if j != 3 else HEX_AMBER_BG, C_PETROL if j != 3 else C_AMBER, True),
-                (strip_md(im.get("title", "")), None, C_INK, True),
-                im.get("text", ""),
-            ))
-        add_styled_table(doc, ["傳導階段", "受影響資產 / 貨幣", "跨資產傳導邏輯與 RM 切入點"], imp_rows, col_widths=[1.05, 1.65, 4.20], center_cols=(0,), rich_cols=(2,))
+    geo_events = geo.get("events") or []
+
+    if ht_events:
+        add_section_heading(
+            doc,
+            "第八部分",
+            ht.get("section_title", "今日最熱門重點市場事件深度解構（圖文並茂）"),
+            f"【建議設計為 Slide 9 深度事件解構】針對軍事地緣、科技禁令與關稅法案之 4 層架構全貌梳理，實景圖文並茂。{ht.get('section_deck', '')}"
+        )
+        for idx_e, ev in enumerate(ht_events[:2], 1):
+            add_sub_heading(doc, f"熱門焦點 0{idx_e}｜{ev.get('pill', '')}：{strip_md(ev.get('title', ''))}（{ev.get('meta', '')}）", accent_color=C_PETROL if idx_e == 1 else C_NEG)
+            if ev.get("photo_credit"):
+                pc = doc.add_paragraph()
+                pc.paragraph_format.space_before = Pt(0)
+                pc.paragraph_format.space_after = Pt(2)
+                r_pc = pc.add_run(f"建議視覺配圖場景：{ev['photo_credit']}")
+                set_run_font(r_pc, size_pt=8.5, bold=True, color=C_MUTED)
+            if ev.get("summary_quote"):
+                add_callout_box(doc, "⚡ RM 貼市核心結論與客戶問答要點", [ev["summary_quote"]], bg_hex=HEX_AMBER_BG, border_hex=HEX_AMBER, title_color=C_AMBER)
+            tiers = ev.get("tiers") or {}
+            for t_k in ["tier1_facts", "tier2_stakeholders", "tier3_transmission", "tier4_watchlist"]:
+                t_obj = tiers.get(t_k) or {}
+                if not t_obj:
+                    continue
+                p_th = doc.add_paragraph()
+                p_th.paragraph_format.space_before = Pt(4)
+                p_th.paragraph_format.space_after = Pt(2)
+                r_th = p_th.add_run(f"【{t_obj.get('label', '')}】{t_obj.get('subtitle', '')}")
+                set_run_font(r_th, size_pt=9.5, bold=True, color=C_PETROL)
+                for pt in (t_obj.get("points") or []):
+                    pb = doc.add_paragraph()
+                    pb.paragraph_format.left_indent = Inches(0.18)
+                    pb.paragraph_format.space_before = Pt(1.5)
+                    pb.paragraph_format.space_after = Pt(2)
+                    pb.paragraph_format.line_spacing = 1.16
+                    add_rich_runs(pb, f"• {pt}", size_pt=9.1, color=C_BODY, bold_color=C_INK)
+            geo_ev = geo_events[idx_e - 1] if idx_e <= len(geo_events) else {}
+            imp_list = geo_ev.get("impacts") or []
+            if imp_list:
+                imp_rows = []
+                for j, im in enumerate(imp_list[:3], 1):
+                    imp_rows.append((
+                        (f"傳導路徑 0{j}", HEX_PETROL_BG if j != 3 else HEX_AMBER_BG, C_PETROL if j != 3 else C_AMBER, True),
+                        (strip_md(im.get("title", "")), None, C_INK, True),
+                        im.get("text", ""),
+                    ))
+                add_styled_table(doc, ["傳導階段", "受影響資產 / 貨幣", "跨資產外匯傳導邏輯與 RM 切入點"], imp_rows, col_widths=[1.05, 1.65, 4.20], center_cols=(0,), rich_cols=(2,))
+    else:
+        add_section_heading(
+            doc,
+            "第八部分",
+            geo.get("section_title", "重大政經事件與跨資產傳導"),
+            f"【建議設計為 Slide 9】左右雙欄結構，每欄上方放新聞主題與 3 個關鍵進展，下方以箭咀流程圖展示 3 條資產傳導路徑。{geo.get('section_deck', '')}"
+        )
+        for idx_e, ev in enumerate((geo.get("events") or [])[:2], 1):
+            add_sub_heading(doc, f"主線 0{idx_e}｜{ev.get('pill', '')}：{strip_md(ev.get('title', ''))}（{ev.get('meta', '')}）", accent_color=C_PETROL if idx_e == 1 else C_NEG)
+            if ev.get("photo_credit"):
+                pc = doc.add_paragraph()
+                pc.paragraph_format.space_before = Pt(0)
+                pc.paragraph_format.space_after = Pt(3)
+                r_pc = pc.add_run(f"建議視覺配圖場景：{ev['photo_credit']}")
+                set_run_font(r_pc, size_pt=8.5, bold=True, color=C_MUTED)
+            for b in (ev.get("bullets") or [])[:3]:
+                pb = doc.add_paragraph()
+                pb.paragraph_format.left_indent = Inches(0.18)
+                pb.paragraph_format.space_before = Pt(1.5)
+                pb.paragraph_format.space_after = Pt(2)
+                pb.paragraph_format.line_spacing = 1.16
+                add_rich_runs(pb, f"• {b}", size_pt=9.1, color=C_BODY, bold_color=C_INK)
+            imp_rows = []
+            for j, im in enumerate((ev.get("impacts") or [])[:3], 1):
+                imp_rows.append((
+                    (f"傳導路徑 0{j}", HEX_PETROL_BG if j != 3 else HEX_AMBER_BG, C_PETROL if j != 3 else C_AMBER, True),
+                    (strip_md(im.get("title", "")), None, C_INK, True),
+                    im.get("text", ""),
+                ))
+            add_styled_table(doc, ["傳導階段", "受影響資產 / 貨幣", "跨資產傳導邏輯與 RM 切入點"], imp_rows, col_widths=[1.05, 1.65, 4.20], center_cols=(0,), rich_cols=(2,))
 
     # =========================================================================
     # SECTION 9: 過去 48–72H 數據覆盤 ＋ 未來 7 日重點財經日曆（對應 Slide 10）

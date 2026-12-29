@@ -420,6 +420,88 @@
     .geo-impact-row h4 { margin: 0; font-size: 0.84rem; font-weight: 700; color: var(--on-surface); }
     .geo-impact-row p { margin: 0; font-size: 0.81rem; color: #2b2d30; line-height: 1.48; }
 
+    /* ============================================================
+       SECTION 03: DEDICATED HOT TOPICS & BREAKING INTELLIGENCE (圖文並茂)
+       ============================================================ */
+    .hot-topics-stack { display: flex; flex-direction: column; gap: 18px; margin-top: 10px; }
+    .hot-topic-card {
+      background: #ffffff; border: var(--card-border); border-radius: var(--rounded-lg);
+      padding: 16px 20px; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 4px 18px rgba(11,59,73,0.06);
+    }
+    .hot-topic-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap; border-bottom: 1.5px solid var(--outline-variant); padding-bottom: 8px;
+    }
+    .hot-topic-title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .hot-topic-title-wrap h3 {
+      margin: 0; font-family: var(--font-headline); font-size: 1.16rem; color: var(--on-surface); line-height: 1.32;
+    }
+    .hot-topic-status-badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+      border-radius: var(--rounded); background: #fdf2f2; border: 1px solid #f5c2c2;
+      color: var(--error); font-family: var(--font-label); font-size: 0.72rem; font-weight: 700;
+    }
+    .hot-topic-hero-grid {
+      display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr); gap: 16px; align-items: stretch;
+    }
+    .hot-topic-photo-box {
+      position: relative; border-radius: var(--rounded); overflow: hidden;
+      background: #e6e2d6; border: 1px solid var(--outline-variant); min-height: 185px;
+      display: flex; flex-direction: column; justify-content: flex-end;
+    }
+    .hot-topic-img {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      object-fit: cover; object-position: center 25%; display: block;
+    }
+    .hot-topic-photo-overlay {
+      position: relative; z-index: 2; padding: 7px 11px;
+      background: linear-gradient(180deg, rgba(11,59,73,0) 0%, rgba(11,59,73,0.88) 100%);
+      color: #ffffff;
+    }
+    .hot-topic-photo-caption {
+      font-family: var(--font-label); font-size: 0.67rem; color: #e6e2d6; line-height: 1.3;
+    }
+    .hot-topic-takeaway-box {
+      background: #fdfbf7; border: 1px solid #ebd9b5; border-left: 4px solid var(--primary);
+      border-radius: var(--rounded); padding: 12px 14px; display: flex; flex-direction: column;
+      justify-content: center; gap: 6px;
+    }
+    .hot-topic-takeaway-badge {
+      font-family: var(--font-label); font-size: 0.68rem; font-weight: 800; color: var(--primary);
+      text-transform: uppercase; letter-spacing: 0.05em; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .hot-topic-takeaway-text {
+      font-size: 0.85rem; line-height: 1.52; color: var(--on-surface); font-weight: 500;
+    }
+    .hot-topic-takeaway-text strong { color: var(--secondary); }
+    .hot-topic-tiers-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    }
+    .hot-topic-tier-card {
+      background: #faf9f5; border: 1px solid var(--outline-variant); border-radius: var(--rounded);
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .hot-topic-tier-card.tier-1 { border-left: 4px solid var(--secondary); }
+    .hot-topic-tier-card.tier-2 { border-left: 4px solid var(--error); }
+    .hot-topic-tier-card.tier-3 { border-left: 4px solid var(--positive); }
+    .hot-topic-tier-card.tier-4 { border-left: 4px solid var(--primary); }
+    .hot-topic-tier-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      border-bottom: 1px dashed var(--outline-variant); padding-bottom: 4px;
+    }
+    .hot-topic-tier-title {
+      font-family: var(--font-label); font-size: 0.74rem; font-weight: 700; color: var(--on-surface);
+    }
+    .hot-topic-tier-sub {
+      font-family: var(--font-label); font-size: 0.63rem; color: var(--on-surface-variant);
+    }
+    .hot-topic-tier-list {
+      margin: 0; padding-left: 1rem; display: flex; flex-direction: column; gap: 5px;
+      font-size: 0.80rem; line-height: 1.45; color: var(--on-surface);
+    }
+    .hot-topic-tier-list li strong { color: var(--secondary); }
+
     /* Section 5 */
     .calendar-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; background: var(--surface-container); padding: 9px 11px; border-radius: var(--rounded-lg); margin-bottom: 8px; }
     .field-group { display: flex; flex-direction: column; gap: 3px; }
@@ -430,7 +512,7 @@
     @media (max-width: 960px) {
       .asset-selector { grid-template-columns: repeat(6, minmax(0, 1fr)); }
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .fx-strength-layout, .geo-body-grid, .meta-strip { grid-template-columns: 1fr; }
+      .fx-strength-layout, .geo-body-grid, .meta-strip, .hot-topic-hero-grid, .hot-topic-tiers-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 740px) {
       .explorer-shell, .live-strip-grid, .ideas-grid, .morning-pitch-list, .dual-strat-grid, .kpi-grid, .calendar-controls { grid-template-columns: 1fr; }
@@ -601,7 +683,7 @@
       body { background: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .quick-nav, .btn-group, .btn, .nav-action, .calendar-controls { display: none !important; }
       .page-grid { padding: 0; gap: 1rem; max-width: 100%; }
-      .geo-card, .sc-house-banner, .morning-pitch-card, .live-strip, .ideas-strip, .figure-card { break-inside: avoid; }
+      .geo-card, .hot-topic-card, .sc-house-banner, .morning-pitch-card, .live-strip, .ideas-strip, .figure-card { break-inside: avoid; }
     }
   </style>
 </head>
@@ -687,11 +769,14 @@
       </div>
     </section>
 
-    <!-- 03 / CENTRAL BANK POLICY MATRIX -->
+    <!-- 03 / 最熱門重點市場事件深度解構（圖文並茂） -->
+    <section id="sec-hot-topics"></section>
+
+    <!-- 04 / CENTRAL BANK POLICY MATRIX -->
     <section id="sec-central-banks">
       <div class="dossier-bar">
         <div class="dossier-bar-left"><span class="dossier-pill">POLICY MATRIX</span><span class="dossier-meta">基準利率 · 最新決議 · 市場定價與渣打 CIO 含義</span></div>
-        <span class="section-index">03 / 全球央行政策矩陣</span>
+        <span class="section-index">04 / 全球央行政策矩陣</span>
       </div>
       <div class="toolbar">
         <div><h2 class="section-title">全球主要央行利率路徑與息差流向比較</h2><p class="section-deck">快速對照各國央行緊縮與寬鬆分化，掌握中線利差方向。</p></div>
@@ -727,14 +812,14 @@
       </div>
     </section>
 
-    <!-- 04 / REDESIGNED ZERO-TRUNCATION MAJOR EVENTS & TRANSMISSION -->
+    <!-- 05 / REDESIGNED ZERO-TRUNCATION MAJOR EVENTS & TRANSMISSION -->
     <section id="sec-geopolitics"></section>
 
-    <!-- 05 / MACRO DATA RECAP & 7-DAY CALENDAR -->
+    <!-- 06 / MACRO DATA RECAP & 7-DAY CALENDAR -->
     <section id="sec-calendar">
       <div class="dossier-bar">
         <div class="dossier-bar-left"><span class="dossier-pill">DATA &amp; CALENDAR</span><span class="dossier-meta">過去 48–72H 數據覆盤 · 未來 7 日香港時間 (HKT)</span></div>
-        <span class="section-index">05 / 數據與財經日曆</span>
+        <span class="section-index">06 / 數據與財經日曆</span>
       </div>
       <h2 class="section-title">重磅宏觀數據覆盤與未來 7 日財經日曆</h2>
       <p class="section-deck" id="cal-liquidity-note"></p>
@@ -928,11 +1013,12 @@
         <p class="standfirst">${fmtRich(cov.subheadline)}</p>
 
         <nav class="quick-nav" aria-label="章節快速導覽">
-          <a class="nav-link featured" href="#sec-explorer">02 一頁睇曬（事件賣點＋雙向策略）</a>
           <a class="nav-link" href="#sec-fx-strength">01 強弱排行</a>
-          <a class="nav-link" href="#sec-central-banks">03 央行矩陣</a>
-          <a class="nav-link" href="#sec-geopolitics">04 重要事件傳導</a>
-          <a class="nav-link" href="#sec-calendar">05 HKT日曆</a>
+          <a class="nav-link featured" href="#sec-explorer">02 一頁睇曬（12大資產）</a>
+          <a class="nav-link featured" href="#sec-hot-topics" style="background:#0b3b49;color:#e6c374;border-color:#e6c374;">03 熱門焦點深解 ⭐</a>
+          <a class="nav-link" href="#sec-central-banks">04 央行矩陣</a>
+          <a class="nav-link" href="#sec-geopolitics">05 跨資產傳導</a>
+          <a class="nav-link" href="#sec-calendar">06 HKT日曆</a>
           <button type="button" class="nav-action" id="btn-copy-summary" onclick="copyMorningSummary()">📋 複製 30 秒晨會摘要</button>
           <button type="button" class="nav-action" onclick="window.print()">🖨️ 列印 / 存 PDF</button>
           <select id="archive-select" class="nav-action" aria-label="過往每日簡報存檔" style="display:none;cursor:pointer;" onchange="if(this.value)window.location.href=this.value;"></select>
@@ -1477,6 +1563,80 @@
     }
 
     function setCbFilter(f) { cbFilter = f; ["all","hawk","hold"].forEach(k => document.getElementById("cb-"+k).setAttribute("aria-pressed", String(k===f))); renderCentralBanks(); }
+
+    /* Section 03: Dedicated Hot Topics & Breaking Intelligence (圖文並茂) */
+    function renderHotTopics() {
+      const ht = ANALYSIS.hot_topics || {}, events = ht.events || [];
+      const el = document.getElementById("sec-hot-topics");
+      if (!el) return;
+      if (!events.length) {
+        el.style.display = "none";
+        return;
+      }
+      el.style.display = "block";
+      el.innerHTML = `
+        <div class="dossier-bar">
+          <div class="dossier-bar-left">
+            <span class="dossier-pill live-pill">HOT FOCUS INTELLIGENCE</span>
+            <span class="dossier-meta">最熱門重點市場事件全貌 · 4 層結構化深度剖析 · 實景圖文並茂</span>
+          </div>
+          <span class="section-index">03 / 最熱門重點市場事件深度解構</span>
+        </div>
+        <h2 class="section-title">${esc(stripMd(ht.section_title || "今日最熱門重點市場事件深度解構（圖文並茂）"))}</h2>
+        <p class="section-deck">${fmtRich(ht.section_deck || "緊貼市場前沿焦點 · 針對軍事地緣、科技禁令與關稅法案之全貌梳理 · 助客戶經理（RM）以專業權威解答客戶垂詢")}</p>
+        <div class="hot-topics-stack">
+          ${events.map((ev, idx) => `
+            <article class="hot-topic-card">
+              <div class="hot-topic-header">
+                <div class="hot-topic-title-wrap">
+                  <span class="dossier-pill ${idx===0?'live-pill':''}">${esc(ev.pill)}</span>
+                  <h3>${esc(stripMd(ev.title))}</h3>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="hot-topic-status-badge">${esc(ev.status_badge || "🔥 重點市場焦點 · RM 必讀")}</span>
+                  <span class="dossier-meta">${esc(ev.meta)}</span>
+                </div>
+              </div>
+              <div class="hot-topic-hero-grid">
+                <div class="hot-topic-photo-box">
+                  ${ev.photo_data_uri ? `
+                    <img class="hot-topic-img" src="${ev.photo_data_uri}" alt="${esc(stripMd(ev.title))}">
+                    <div class="hot-topic-photo-overlay">
+                      <div class="hot-topic-photo-caption">📷 ${esc(ev.photo_credit || "新聞現場實景配圖")}</div>
+                    </div>
+                  ` : `
+                    <div style="padding:20px;text-align:center;color:var(--on-surface-variant);font-size:0.8rem;">
+                      📷 新聞現場實景配圖
+                    </div>
+                  `}
+                </div>
+                <div class="hot-topic-takeaway-box">
+                  <div class="hot-topic-takeaway-badge">⚡ RM 貼市核心結論與客戶問答要點</div>
+                  <div class="hot-topic-takeaway-text">${fmtRich(ev.summary_quote || "")}</div>
+                </div>
+              </div>
+              <div class="hot-topic-tiers-grid">
+                ${['tier1_facts', 'tier2_stakeholders', 'tier3_transmission', 'tier4_watchlist'].map((tKey, tIdx) => {
+                  const tier = (ev.tiers || {})[tKey] || {};
+                  return `
+                    <div class="hot-topic-tier-card tier-${tIdx+1}">
+                      <div class="hot-topic-tier-head">
+                        <span class="hot-topic-tier-title">${esc(tier.label || "")}</span>
+                        <span class="hot-topic-tier-sub">${esc(tier.subtitle || "")}</span>
+                      </div>
+                      <ul class="hot-topic-tier-list">
+                        ${(tier.points || []).map(p => `<li>${fmtRich(p)}</li>`).join("")}
+                      </ul>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </article>
+          `).join("")}
+        </div>
+      `;
+    }
+
     function renderCentralBanks() {
       const rows = ANALYSIS.central_banks || [];
       const filtered = cbFilter === "all" ? rows : rows.filter(r => r.filter_group === cbFilter);
@@ -1494,13 +1654,13 @@
       document.getElementById("cb-aside").innerHTML = `<h3>央行政策分歧與資金流向結論</h3><ul class="brief-list">${(ANALYSIS.cb_conclusions || []).map(x => `<li>${fmtRich(x)}</li>`).join("")}</ul>`;
     }
 
-    /* Section 04: Clean Full-Text Two-Column Event Card (Facts Left -> Complete Untruncated Impact Strips Right, ZERO "...") */
+    /* Section 05: Clean Full-Text Two-Column Event Card (Facts Left -> Complete Untruncated Impact Strips Right, ZERO "...") */
     function renderGeopolitics() {
       const geo = ANALYSIS.geopolitics || {}, events = geo.events || [];
       document.getElementById("sec-geopolitics").innerHTML = `
         <div class="dossier-bar">
           <div class="dossier-bar-left"><span class="dossier-pill">RISK TRANSMISSION</span><span class="dossier-meta">重大事件完整脈絡與跨資產傳導（零截字）</span></div>
-          <span class="section-index">04 / 重要事件與跨資產傳導</span>
+          <span class="section-index">05 / 重要事件與跨資產傳導</span>
         </div>
         <h2 class="section-title">${esc(stripMd(geo.section_title || "重大政經事件與跨資產傳導"))}</h2>
         <p class="section-deck">${fmtRich(geo.section_deck || "")}</p>
@@ -1600,7 +1760,7 @@
       } catch (e) {}
     }
 
-    renderCover(); renderFxStrength(); renderExplorer(); renderCentralBanks(); renderGeopolitics(); renderCalendarSection(); initArchiveMenu();
+    renderCover(); renderFxStrength(); renderExplorer(); renderHotTopics(); renderCentralBanks(); renderGeopolitics(); renderCalendarSection(); initArchiveMenu();
     window.addEventListener("resize", () => {
       renderFxStrength();
       const a = (ANALYSIS.assets || []).find(x => x.key === selectedAssetKey);

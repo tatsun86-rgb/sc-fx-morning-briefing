@@ -20,6 +20,8 @@ THEME_PHOTOS = {
     "us_treasury": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/U.S._Treasury_Building_and_Albert_Gallatin_Statue.jpg/960px-U.S._Treasury_Building_and_Albert_Gallatin_Statue.jpg", "美國財政部大樓 · Wikimedia Commons"),
     "oil_storage": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/US_Strategic_Petroleum_Reserve.webp/960px-US_Strategic_Petroleum_Reserve.webp", "美國戰略原油儲備設施 · Wikimedia Commons"),
     "semiconductor": ("https://upload.wikimedia.org/wikipedia/commons/f/ff/ICC_2008_Poland_Silicon_Wafer_1_edit.png", "半導體晶圓實景 · Wikimedia Commons"),
+    "cuba": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/DJI_0197_crp_wiki.jpg/960px-DJI_0197_crp_wiki.jpg", "古巴哈瓦那與加勒比海實景 · Wikimedia Commons"),
+    "pentagon": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/The_Pentagon%2C_Headquarters_of_the_US_Department_of_Defense_%28cropped2%29.jpg/960px-The_Pentagon%2C_Headquarters_of_the_US_Department_of_Defense_%28cropped2%29.jpg", "美國國防部五角大樓 · Wikimedia Commons"),
     "pboc": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Beijing_PBC_NewHQ.jpg/960px-Beijing_PBC_NewHQ.jpg", "中國人民銀行北京總行 · Wikimedia Commons"),
     "ecb_lagarde": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Lagarde_ECB_Portrait_2019.jpg/960px-Lagarde_ECB_Portrait_2019.jpg", "歐洲央行行長拉加德 · Wikimedia Commons"),
     "boe": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Bank-of-England.jpg/960px-Bank-of-England.jpg", "英倫銀行倫敦總部 · Wikimedia Commons"),
@@ -31,6 +33,7 @@ THEME_PHOTOS = {
 
 KEYWORD_SYNONYMS = [
     (r"東京|日圓|日銀|日本央行|植田|JPY|BoJ|Ueda|Tokyo", ["日銀", "日圓", "日本", "東京", "植田", "boj", "yen", "jpy", "tokyo", "ueda"]),
+    (r"古巴|哈瓦那|加勒比海|美軍|空襲|拉美|Cuba|Havana|Pentagon", ["古巴", "哈瓦那", "加勒比", "空襲", "cuba", "havana", "airstrike"]),
     (r"晶片|半導體|稀土|AI|科技|chip|semiconductor", ["晶片", "半導體", "ai", "chip", "semiconductor", "tech"]),
     (r"中美|美中|貿易|休戰|關稅|人民幣|CNH|特朗普|川普|China|tariff|truce", ["美中", "中美", "貿易", "休兵", "關稅", "中國", "川普", "china", "trade", "tariff"]),
     (r"美債|聯儲局|FOMC|美元|DXY|Warsh|Fed|Treasury|債息", ["聯準會", "聯儲", "美元", "美債", "利率", "fed", "fomc", "treasury", "dollar", "rates"]),
@@ -167,6 +170,9 @@ def embed_all_photos(analysis, market):
     for cat in (analysis.get("cover", {}).get("live_catalysts") or []):
         if embed_item_photo(cat, news_list, used_urls, target_w=480, target_h=270):
             count += 1
+    for ev in (analysis.get("hot_topics", {}).get("events") or []):
+        if embed_item_photo(ev, news_list, used_urls, target_w=720, target_h=400):
+            count += 1
     for ev in (analysis.get("geopolitics", {}).get("events") or []):
         if embed_item_photo(ev, news_list, used_urls, target_w=560, target_h=350):
             count += 1
@@ -286,6 +292,8 @@ def main():
         headline_fields.append((f"cover.live_catalysts[{idx}].event", c.get("event", "")))
     for idx, ti in enumerate((analysis.get("cover") or {}).get("top_ideas") or []):
         headline_fields.append((f"cover.top_ideas[{idx}].title", ti.get("title", "")))
+    for idx, ev in enumerate((analysis.get("hot_topics") or {}).get("events") or []):
+        headline_fields.append((f"hot_topics.events[{idx}].title", ev.get("title", "")))
     for idx, ev in enumerate((analysis.get("geopolitics") or {}).get("events") or []):
         headline_fields.append((f"geopolitics.events[{idx}].title", ev.get("title", "")))
     for a in (analysis.get("assets") or []):
