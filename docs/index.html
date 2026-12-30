@@ -815,14 +815,11 @@
       </div>
     </section>
 
-    <!-- 05 / REDESIGNED ZERO-TRUNCATION MAJOR EVENTS & TRANSMISSION -->
-    <section id="sec-geopolitics"></section>
-
-    <!-- 06 / MACRO DATA RECAP & 7-DAY CALENDAR -->
+    <!-- 05 / MACRO DATA RECAP & 7-DAY CALENDAR -->
     <section id="sec-calendar">
       <div class="dossier-bar">
         <div class="dossier-bar-left"><span class="dossier-pill">DATA &amp; CALENDAR</span><span class="dossier-meta">過去 48–72H 數據覆盤 · 未來 7 日香港時間 (HKT)</span></div>
-        <span class="section-index">06 / 數據與財經日曆</span>
+        <span class="section-index">05 / 數據與財經日曆</span>
       </div>
       <h2 class="section-title">重磅宏觀數據覆盤與未來 7 日財經日曆</h2>
       <p class="section-deck" id="cal-liquidity-note"></p>
@@ -1018,10 +1015,9 @@
         <nav class="quick-nav" aria-label="章節快速導覽">
           <a class="nav-link" href="#sec-fx-strength">01 強弱排行</a>
           <a class="nav-link featured" href="#sec-explorer">02 一頁睇曬（12大資產）</a>
-          <a class="nav-link featured" href="#sec-hot-topics" style="background:#0b3b49;color:#e6c374;border-color:#e6c374;">03 焦點事件解構</a>
+          <a class="nav-link featured" href="#sec-hot-topics" style="background:#0b3b49;color:#e6c374;border-color:#e6c374;">03 焦點事件與傳導</a>
           <a class="nav-link" href="#sec-central-banks">04 央行矩陣</a>
-          <a class="nav-link" href="#sec-geopolitics">05 跨資產傳導</a>
-          <a class="nav-link" href="#sec-calendar">06 HKT日曆</a>
+          <a class="nav-link" href="#sec-calendar">05 HKT日曆</a>
           <button type="button" class="nav-action" id="btn-copy-summary" onclick="copyMorningSummary()">📋 複製 30 秒晨會摘要</button>
           <button type="button" class="nav-action" onclick="window.print()">🖨️ 列印 / 存 PDF</button>
           <select id="archive-select" class="nav-action" aria-label="過往每日簡報存檔" style="display:none;cursor:pointer;" onchange="if(this.value)window.location.href=this.value;"></select>
@@ -1580,13 +1576,13 @@
       el.innerHTML = `
         <div class="dossier-bar">
           <div class="dossier-bar-left">
-            <span class="dossier-pill live-pill">MACRO INTELLIGENCE</span>
+            <span class="dossier-pill live-pill">MACRO &amp; RISK TRANSMISSION</span>
             <span class="dossier-meta">焦點事件解構 · 戰略背景 · 外匯傳導與催化劑前瞻</span>
           </div>
-          <span class="section-index">03 / 焦點事件解構</span>
+          <span class="section-index">03 / 焦點事件與跨資產外匯傳導</span>
         </div>
-        <h2 class="section-title">${esc(stripMd(ht.section_title || "全球焦點事件與地緣動態"))}</h2>
-        <p class="section-deck">${fmtRich(ht.section_deck || "深度梳理地緣政治與關鍵產業政策變局 · 拆解跨資產外匯傳導鏈 · 助客戶經理精準掌握市場脈絡")}</p>
+        <h2 class="section-title">${esc(stripMd(ht.section_title || "焦點事件深度解構與跨資產外匯傳導"))}</h2>
+        <p class="section-deck">${fmtRich(ht.section_deck || "深度解構當前全市場最大焦點事件 · 拆解跨資產定價脈絡與外匯傳導鏈 · 助客戶經理精準掌握市場脈絡")}</p>
         <div class="hot-topics-stack">
           ${events.map((ev, idx) => `
             <article class="hot-topic-card">
@@ -1660,7 +1656,9 @@
     /* Section 05: Clean Full-Text Two-Column Event Card (Facts Left -> Complete Untruncated Impact Strips Right, ZERO "...") */
     function renderGeopolitics() {
       const geo = ANALYSIS.geopolitics || {}, events = geo.events || [];
-      document.getElementById("sec-geopolitics").innerHTML = `
+      const el = document.getElementById("sec-geopolitics");
+      if (!el) return;
+      el.innerHTML = `
         <div class="dossier-bar">
           <div class="dossier-bar-left"><span class="dossier-pill">RISK TRANSMISSION</span><span class="dossier-meta">重大事件完整脈絡與跨資產傳導（零截字）</span></div>
           <span class="section-index">05 / 重要事件與跨資產傳導</span>
