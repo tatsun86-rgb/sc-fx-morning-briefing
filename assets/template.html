@@ -423,31 +423,31 @@
     /* ============================================================
        SECTION 03: DEDICATED HOT TOPICS & BREAKING INTELLIGENCE (圖文並茂)
        ============================================================ */
-    .hot-topics-stack { display: flex; flex-direction: column; gap: 18px; margin-top: 10px; }
+    .hot-topics-stack { display: flex; flex-direction: column; gap: 0; margin-top: 8px; }
     .hot-topic-card {
       background: #ffffff; border: var(--card-border); border-radius: var(--rounded-lg);
-      padding: 16px 20px; display: flex; flex-direction: column; gap: 14px;
+      padding: 14px 18px; display: flex; flex-direction: column; gap: 10px;
       box-shadow: 0 4px 18px rgba(11,59,73,0.06);
     }
     .hot-topic-header {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      flex-wrap: wrap; border-bottom: 1.5px solid var(--outline-variant); padding-bottom: 8px;
+      flex-wrap: wrap; border-bottom: 1.5px solid var(--outline-variant); padding-bottom: 6px;
     }
     .hot-topic-title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .hot-topic-title-wrap h3 {
-      margin: 0; font-family: var(--font-headline); font-size: 1.16rem; color: var(--on-surface); line-height: 1.32;
+      margin: 0; font-family: var(--font-headline); font-size: 1.12rem; color: var(--on-surface); line-height: 1.3;
     }
     .hot-topic-status-badge {
-      display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
       border-radius: var(--rounded); background: #fdf2f2; border: 1px solid #f5c2c2;
-      color: var(--error); font-family: var(--font-label); font-size: 0.72rem; font-weight: 700;
+      color: var(--error); font-family: var(--font-label); font-size: 0.70rem; font-weight: 700;
     }
     .hot-topic-hero-grid {
-      display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr); gap: 16px; align-items: stretch;
+      display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 12px; align-items: stretch;
     }
     .hot-topic-photo-box {
       position: relative; border-radius: var(--rounded); overflow: hidden;
-      background: #e6e2d6; border: 1px solid var(--outline-variant); min-height: 185px;
+      background: #e6e2d6; border: 1px solid var(--outline-variant); min-height: 120px; max-height: 135px;
       display: flex; flex-direction: column; justify-content: flex-end;
     }
     .hot-topic-img {
@@ -455,52 +455,55 @@
       object-fit: cover; object-position: center 25%; display: block;
     }
     .hot-topic-photo-overlay {
-      position: relative; z-index: 2; padding: 7px 11px;
+      position: relative; z-index: 2; padding: 5px 8px;
       background: linear-gradient(180deg, rgba(11,59,73,0) 0%, rgba(11,59,73,0.88) 100%);
       color: #ffffff;
     }
     .hot-topic-photo-caption {
-      font-family: var(--font-label); font-size: 0.67rem; color: #e6e2d6; line-height: 1.3;
+      font-family: var(--font-label); font-size: 0.65rem; color: #e6e2d6; line-height: 1.25;
     }
     .hot-topic-takeaway-box {
       background: #fdfbf7; border: 1px solid #ebd9b5; border-left: 4px solid var(--primary);
-      border-radius: var(--rounded); padding: 12px 14px; display: flex; flex-direction: column;
-      justify-content: center; gap: 6px;
+      border-radius: var(--rounded); padding: 10px 14px; display: flex; flex-direction: column;
+      justify-content: center; gap: 4px;
     }
     .hot-topic-takeaway-badge {
       font-family: var(--font-label); font-size: 0.68rem; font-weight: 800; color: var(--primary);
       text-transform: uppercase; letter-spacing: 0.05em; display: inline-flex; align-items: center; gap: 4px;
     }
     .hot-topic-takeaway-text {
-      font-size: 0.85rem; line-height: 1.52; color: var(--on-surface); font-weight: 500;
+      font-size: 0.83rem; line-height: 1.48; color: var(--on-surface); font-weight: 500;
     }
-    .hot-topic-takeaway-text strong { color: var(--secondary); }
+    .hot-topic-takeaway-text strong {
+      color: #002a3a; font-weight: 700; background: rgba(197, 160, 89, 0.16); padding: 1px 4px; border-radius: 3px;
+    }
     .hot-topic-tiers-grid {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
     }
     .hot-topic-tier-card {
       background: #faf9f5; border: 1px solid var(--outline-variant); border-radius: var(--rounded);
-      padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+      padding: 8px 10px; display: flex; flex-direction: column; gap: 4px;
     }
     .hot-topic-tier-card.tier-1 { border-left: 4px solid var(--secondary); }
     .hot-topic-tier-card.tier-2 { border-left: 4px solid var(--error); }
     .hot-topic-tier-card.tier-3 { border-left: 4px solid var(--positive); }
     .hot-topic-tier-card.tier-4 { border-left: 4px solid var(--primary); }
     .hot-topic-tier-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      border-bottom: 1px dashed var(--outline-variant); padding-bottom: 4px;
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      border-bottom: 1px dashed var(--outline-variant); padding-bottom: 3px;
     }
     .hot-topic-tier-title {
-      font-family: var(--font-label); font-size: 0.74rem; font-weight: 700; color: var(--on-surface);
+      font-family: var(--font-label); font-size: 0.72rem; font-weight: 700; color: var(--on-surface);
     }
     .hot-topic-tier-sub {
-      font-family: var(--font-label); font-size: 0.63rem; color: var(--on-surface-variant);
+      font-family: var(--font-label); font-size: 0.60rem; color: var(--on-surface-variant);
     }
     .hot-topic-tier-list {
-      margin: 0; padding-left: 1rem; display: flex; flex-direction: column; gap: 5px;
-      font-size: 0.80rem; line-height: 1.45; color: var(--on-surface);
+      margin: 0; padding-left: 0.85rem; display: flex; flex-direction: column; gap: 4px;
+      font-size: 0.76rem; line-height: 1.38; color: var(--on-surface);
     }
-    .hot-topic-tier-list li strong { color: var(--secondary); }
+    .hot-topic-tier-list li strong { color: #002a3a; font-weight: 700; }
+    @media (max-width: 1100px) { .hot-topic-tiers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
     /* Section 5 */
     .calendar-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; background: var(--surface-container); padding: 9px 11px; border-radius: var(--rounded-lg); margin-bottom: 8px; }

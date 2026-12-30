@@ -1020,8 +1020,8 @@ def build_docx(market, analysis, out_path):
             ht.get("section_title", "全球焦點事件與地緣動態"),
             ht.get("section_deck", "深度梳理地緣政治與關鍵產業政策變局，拆解跨資產外匯傳導鏈，助客戶經理精準掌握市場脈絡。")
         )
-        for idx_e, ev in enumerate(ht_events[:2], 1):
-            add_sub_heading(doc, f"焦點事件 0{idx_e}｜{ev.get('pill', '')}：{strip_md(ev.get('title', ''))}（{ev.get('meta', '')}）", accent_color=C_PETROL if idx_e == 1 else C_NEG)
+        for idx_e, ev in enumerate(ht_events[:1], 1):
+            add_sub_heading(doc, f"核心焦點事件｜{ev.get('pill', '')}：{strip_md(ev.get('title', ''))}（{ev.get('meta', '')}）", accent_color=C_PETROL)
             if ev.get("photo_credit"):
                 pc = doc.add_paragraph()
                 pc.paragraph_format.space_before = Pt(0)
