@@ -1015,7 +1015,7 @@
         <nav class="quick-nav" aria-label="章節快速導覽">
           <a class="nav-link" href="#sec-fx-strength">01 強弱排行</a>
           <a class="nav-link featured" href="#sec-explorer">02 一頁睇曬（12大資產）</a>
-          <a class="nav-link featured" href="#sec-hot-topics" style="background:#0b3b49;color:#e6c374;border-color:#e6c374;">03 熱門焦點深解 ⭐</a>
+          <a class="nav-link featured" href="#sec-hot-topics" style="background:#0b3b49;color:#e6c374;border-color:#e6c374;">03 焦點事件解構</a>
           <a class="nav-link" href="#sec-central-banks">04 央行矩陣</a>
           <a class="nav-link" href="#sec-geopolitics">05 跨資產傳導</a>
           <a class="nav-link" href="#sec-calendar">06 HKT日曆</a>
@@ -1577,13 +1577,13 @@
       el.innerHTML = `
         <div class="dossier-bar">
           <div class="dossier-bar-left">
-            <span class="dossier-pill live-pill">HOT FOCUS INTELLIGENCE</span>
-            <span class="dossier-meta">最熱門重點市場事件全貌 · 4 層結構化深度剖析 · 實景圖文並茂</span>
+            <span class="dossier-pill live-pill">MACRO INTELLIGENCE</span>
+            <span class="dossier-meta">焦點事件解構 · 戰略背景 · 外匯傳導與催化劑前瞻</span>
           </div>
-          <span class="section-index">03 / 最熱門重點市場事件深度解構</span>
+          <span class="section-index">03 / 焦點事件解構</span>
         </div>
-        <h2 class="section-title">${esc(stripMd(ht.section_title || "今日最熱門重點市場事件深度解構（圖文並茂）"))}</h2>
-        <p class="section-deck">${fmtRich(ht.section_deck || "緊貼市場前沿焦點 · 針對軍事地緣、科技禁令與關稅法案之全貌梳理 · 助客戶經理（RM）以專業權威解答客戶垂詢")}</p>
+        <h2 class="section-title">${esc(stripMd(ht.section_title || "全球焦點事件與地緣動態"))}</h2>
+        <p class="section-deck">${fmtRich(ht.section_deck || "深度梳理地緣政治與關鍵產業政策變局 · 拆解跨資產外匯傳導鏈 · 助客戶經理精準掌握市場脈絡")}</p>
         <div class="hot-topics-stack">
           ${events.map((ev, idx) => `
             <article class="hot-topic-card">
@@ -1593,7 +1593,7 @@
                   <h3>${esc(stripMd(ev.title))}</h3>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span class="hot-topic-status-badge">${esc(ev.status_badge || "🔥 重點市場焦點 · RM 必讀")}</span>
+                  <span class="hot-topic-status-badge">${esc(ev.status_badge || "地緣事件 · 市場定價中")}</span>
                   <span class="dossier-meta">${esc(ev.meta)}</span>
                 </div>
               </div>
@@ -1611,7 +1611,7 @@
                   `}
                 </div>
                 <div class="hot-topic-takeaway-box">
-                  <div class="hot-topic-takeaway-badge">⚡ RM 貼市核心結論與客戶問答要點</div>
+                  <div class="hot-topic-takeaway-badge">市場核心觀點與溝通要點</div>
                   <div class="hot-topic-takeaway-text">${fmtRich(ev.summary_quote || "")}</div>
                 </div>
               </div>

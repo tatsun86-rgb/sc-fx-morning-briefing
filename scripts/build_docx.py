@@ -1017,19 +1017,20 @@ def build_docx(market, analysis, out_path):
         add_section_heading(
             doc,
             "第八部分",
-            ht.get("section_title", "今日最熱門重點市場事件深度解構（圖文並茂）"),
-            f"【建議設計為 Slide 9 深度事件解構】針對軍事地緣、科技禁令與關稅法案之 4 層架構全貌梳理，實景圖文並茂。{ht.get('section_deck', '')}"
+            ht.get("section_title", "全球焦點事件與地緣動態"),
+            ht.get("section_deck", "深度梳理地緣政治與關鍵產業政策變局，拆解跨資產外匯傳導鏈，助客戶經理精準掌握市場脈絡。")
         )
         for idx_e, ev in enumerate(ht_events[:2], 1):
-            add_sub_heading(doc, f"熱門焦點 0{idx_e}｜{ev.get('pill', '')}：{strip_md(ev.get('title', ''))}（{ev.get('meta', '')}）", accent_color=C_PETROL if idx_e == 1 else C_NEG)
+            add_sub_heading(doc, f"焦點事件 0{idx_e}｜{ev.get('pill', '')}：{strip_md(ev.get('title', ''))}（{ev.get('meta', '')}）", accent_color=C_PETROL if idx_e == 1 else C_NEG)
             if ev.get("photo_credit"):
                 pc = doc.add_paragraph()
                 pc.paragraph_format.space_before = Pt(0)
                 pc.paragraph_format.space_after = Pt(2)
-                r_pc = pc.add_run(f"建議視覺配圖場景：{ev['photo_credit']}")
+                r_pc = pc.add_run(f"配圖場景：{ev['photo_credit']}")
                 set_run_font(r_pc, size_pt=8.5, bold=True, color=C_MUTED)
             if ev.get("summary_quote"):
-                add_callout_box(doc, "⚡ RM 貼市核心結論與客戶問答要點", [ev["summary_quote"]], bg_hex=HEX_AMBER_BG, border_hex=HEX_AMBER, title_color=C_AMBER)
+                clean_quote = ev["summary_quote"].replace("【RM 貼市核心結論】", "").strip()
+                add_callout_box(doc, "市場核心觀點與溝通要點", [clean_quote], bg_hex=HEX_AMBER_BG, border_hex=HEX_AMBER, title_color=C_AMBER)
             tiers = ev.get("tiers") or {}
             for t_k in ["tier1_facts", "tier2_stakeholders", "tier3_transmission", "tier4_watchlist"]:
                 t_obj = tiers.get(t_k) or {}
