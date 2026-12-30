@@ -58,9 +58,9 @@ def main():
     ap.add_argument("--sync-code-dir", default="", help="Optional skill dir to sync scripts/assets/SKILL.md")
     args = ap.parse_args()
 
-    # Refresh gh credential helper for git (critical in fresh scheduled VMs)
-    run(["gh", "auth", "status"])
-    run(["gh", "auth", "setup-git"], check=False)
+    # Refresh gh status and ensure system credential helper is active
+    run(["gh", "auth", "status"], check=False)
+    run(["git", "config", "--global", "--unset-all", "credential.https://github.com.helper"], check=False)
 
     owner, name = args.repo.split("/", 1)
     pages_base = f"https://{owner}.github.io/{name}/"
