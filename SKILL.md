@@ -24,15 +24,16 @@ description: Automated Standard Chartered Hong Kong Treasury Specialist (TS) mor
   13. **標題嚴禁出現媒體來源名稱、內文無需逐條標註新聞來源（CLEAN INSTITUTIONAL PROSE — ZERO WIRE SOURCE CLUTTER — FAIL-CLOSED）**:
       - **Headlines & event titles (`cover.headline`, `cover.subheadline`, `cover.live_catalysts[*].event`, `cover.top_ideas[*].title`, `geopolitics.events[*].title`, `assets[*].live_event`)**: **NEVER** mention media or wire source names (`金十數據`, `金十早餐`, `金十`, `華爾街見聞`, `Investing.com`, `鉅亨網`, `FXStreet`, `ActionFX`, `CNBC`, `CnYes`). State the market event directly! Enforced fail-closed by `build_presentation.py` (`HEADLINE_SOURCE_FORBIDDEN`).
       - **Body prose & bullets**: Write like an internal Standard Chartered Treasury Specialist desk memo — **do NOT prefix every bullet or calendar note with `"金十速報："` / `"華爾街見聞報導："` / `"據 Investing.com 稱："`**. Only name authoritative institutional views when citing official forecasts (`渣打 CIO`, `高盛`, `花旗`, `美銀`, `MUFG`, `ING`, `央行官方公報`).
-  14. **重大突發與熱門重點事件深度全貌解析（MANDATORY BREAKING & HOT EVENT INTELLIGENCE FOR RM MARKET GROUNDING）**:
-      - **核心宗旨（貼市保證）**：RM 必須緊貼市場（貼市）。客戶最關心的往往是當前佔據主流媒體頭條的重大突發事件（不單是軍事衝突如美軍空襲古巴或中東局勢，更包括重大產業與科技法案如美國晶片法案、半導體出口禁令、關稅戰升級、乃至央行突發實質干預）。
-      - **嚴禁避重就輕**：絕不可因該事件沒有直接貨幣交易或非核心經濟體而輕描淡寫或略過！RM 必須具備對熱門焦點的深度事件理解，才能在面對客戶第一時間的垂詢時展現專業與權威。
-      - **四大結構化全貌解析（4-Tier Event Intelligence）**：當日發生的熱門重點事件必須在 Section 03（`geopolitics.events`）或 `cover.live_catalysts` 作為獨立專題詳細剖析，必須包含：
-        1. **事件核心全貌（What Happened & Core Policy/Action）**：精確起因、具體法案/政策條款、精確打擊/行動目標、時間線；
-        2. **各方博弈立場與陣營（Key Stakeholders & Reactions）**：大國與周邊國家、受影響產業界的真實態度與連鎖反應；
-        3. **跨資產傳導與真實定價邏輯（Cross-Asset & FX Transmission）**：對美元、非美貨幣、大宗商品、長端美債息的實質影響與信噪比拆解（清晰區分短暫避險流動性衝擊與長線基本面趨勢）；
-        4. **後續推演與關鍵監控時點（Next Catalysts & Watchlist）**：未來 1–4 週必須盯緊的具體時點、政策落地進展或升級/降溫信號。
-      - **全端同步**：該深度解析必須同步體現於 HTML Dossier、Word 深度底稿（.docx）、Google Docs（供 NotebookLM 匯入查閱）及 Canva 簡報中。
+  14. **重大突發與熱門重點事件深度全貌解析與 5 大模組黃金架構（UNIFIED 5-MODULE DOSSIER ARCHITECTURE）**:
+      - **核心宗旨（貼市保證 · 零重覆）**：RM 必須緊貼市場（貼市）。客戶最關心的往往是當前佔據主流媒體頭條的重大突發事件（如美軍空襲古巴或中東局勢、乃至重大經貿法案）。為確保極致的閱讀效率與專業度，整份晨報**固定採用 5 大黃金模組**（`01 強弱排行` ➔ `02 一頁睇曬` ➔ `03 焦點事件與傳導` ➔ `04 央行矩陣` ➔ `05 數據與財經日曆`），**嚴禁在後續章節二次重覆同一事件**。
+      - **焦點事件一件就夠（Top 1 Hot Topic Only · 一版過）**：Section 03 專門聚焦當前全市場最大單一焦點事件，卡片採「1×4 橫排平鋪」緊湊排版（卡片高度控制於 ~480px，電腦屏幕完全一版過免滾動）。
+      - **四大結構化全貌解析（4-Tier Event Intelligence + FX Transmission）**：
+        1. **01 · 戰略背景與起因（Strategic Context）**：精確起因、打擊/政策行動目標、時間線；
+        2. **02 · 各方博弈與立場（Diplomatic Alignment）**：大國與周邊國家、受影響產業界的真實態度與連鎖反應；
+        3. **03 · 外匯定價與傳導（Cross-Asset & FX Transmission）**：對美元（DXY）、相關非美貨幣（如 MXN、JPY、EUR、CNH）、長端美債息及黃金的實質傳導脈絡；
+        4. **04 · 後續推演與關鍵時點（Upcoming Catalysts & Watchlist）**：未來關鍵閉門磋商、流動性回歸重定價與對客操作時點。
+      - **粗體重點字眼（Selective Bolding）**：關鍵行動主體、官方聲明、點位與貨幣代碼全數粗體高亮（`**...**`），助 RM 15 秒掌握全貌。
+      - **全端同步**：該 5 大模組架構同步體現於 HTML Dossier、Word 深度底稿（.docx）、Google Docs（供 NotebookLM 匯入查閱）及 Canva 簡報中。
 
 ## Exact Execution Steps (Every Morning Run)
 
