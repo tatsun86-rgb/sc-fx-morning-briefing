@@ -214,34 +214,22 @@ def calc_atr14(highs, lows, closes):
     return sum(trs[-14:]) / 14.0
 
 def fetch_yahoo_asset(sym, dec, fb=None, with_chart=True):
-    wd = NOW.weekday()
-    lb = 3 if wd == 0 else (2 if wd == 6 else 1)
-    # 1. Intraday 60m for spot, 1D%, 5D%
+    # Single call to 1Y Daily OHLCV handles spot (meta regularMarketPrice / latest bar), technicals, and chart bars!
+    # Eliminates slow intraday calls and completely avoids Yahoo 429 Too Many Requests.
     spot, c1, c5 = None, None, None
-    try:
-        j = http_get_json(f"{YH}{sym}?interval=60m&range=7d", timeout=10)
-        r = (j.get("chart", {}).get("result") or [None])[0] if j else None
-        if r:
-            cl = [(t, p) for t, p in zip(r.get("timestamp", []), r["indicators"]["quote"][0].get("close", [])) if p is not None]
-            if cl:
-                spot = cl[-1][1]
-                rp = min(cl, key=lambda x: abs(x[0] - (time.time() - lb * 86400)))[1]
-                c1 = (spot - rp) / rp * 100.0
-                c5 = (spot - cl[0][1]) / cl[0][1] * 100.0
-    except Exception:
-        pass
-
-    # 2. 1Y Daily OHLCV for technicals + 6M chart bars (with 2-attempt retry on transient Yahoo hiccups)
     bars = []
     for try_sym in ([sym, fb] if fb else [sym]):
         for attempt in range(2):
             try:
-                j = http_get_json(f"{YH}{try_sym}?interval=1d&range=1y", timeout=10)
+                j = http_get_json(f"{YH}{try_sym}?interval=1d&range=1y", timeout=8)
                 r = (j.get("chart", {}).get("result") or [None])[0] if j else None
                 if not r:
                     if attempt == 0:
-                        time.sleep(0.6)
+                        time.sleep(0.4)
                     continue
+                meta = r.get("meta") or {}
+                if meta.get("regularMarketPrice") is not None and spot is None:
+                    spot = float(meta["regularMarketPrice"])
                 ts = r.get("timestamp", [])
                 q = r["indicators"]["quote"][0]
                 tmp = []
@@ -252,18 +240,21 @@ def fetch_yahoo_asset(sym, dec, fb=None, with_chart=True):
                 if len(tmp) >= 35:
                     bars = tmp
                     break
+                elif len(tmp) > 0 and not bars:
+                    bars = tmp
             except Exception:
                 if attempt == 0:
-                    time.sleep(0.6)
-        if bars:
+                    time.sleep(0.4)
+        if len(bars) >= 35:
             break
 
     if spot is None and bars:
         spot = bars[-1][4]
-        if len(bars) >= 2:
-            c1 = (spot - bars[-2][4]) / bars[-2][4] * 100.0
-        if len(bars) >= 6:
-            c5 = (spot - bars[-6][4]) / bars[-6][4] * 100.0
+    if spot is not None and len(bars) >= 2:
+        c1 = (spot - bars[-2][4]) / bars[-2][4] * 100.0
+    if spot is not None and len(bars) >= 6:
+        c5 = (spot - bars[-6][4]) / bars[-6][4] * 100.0
+
     if spot is None:
         return None
 
@@ -351,6 +342,32 @@ def fetch_us_real_yields(nom=None):
         except Exception:
             pass
     return {}
+
+def fetch_rate_futures():
+    """Fetch live interest rate futures (Fed Funds ZQ=F, 3M SOFR SR3=F) to benchmark market-implied rate pricing."""
+    results = {}
+    tickers = {
+        "zq": ("ZQ=F", "30-Day Fed Funds Futures (30天聯邦基金期貨)"),
+        "sofr3m": ("SR3=F", "3-Month SOFR Futures (3個月 SOFR 期貨)"),
+    }
+    for key, (sym, name) in tickers.items():
+        try:
+            u = f"{YH}{urllib.parse.quote(sym)}?interval=1d&range=5d"
+            req = urllib.request.Request(u, headers=HDR)
+            with urllib.request.urlopen(req, context=SSL_CTX, timeout=6) as resp:
+                d = json.loads(resp.read().decode("utf-8"))
+                meta = d["chart"]["result"][0]["meta"]
+                p = meta.get("regularMarketPrice") or meta.get("chartPreviousClose")
+                if p is not None:
+                    results[key] = {
+                        "ticker": sym,
+                        "name": name,
+                        "price": float(p),
+                        "implied_rate": round(100.0 - float(p), 3),
+                    }
+        except Exception:
+            pass
+    return results
 
 def fetch_hkma():
     try:
@@ -783,7 +800,126 @@ def fetch_jin10_breakfast():
         res["risk_alerts"] = res["risk_alerts"][:8]
     except Exception:
         pass
+
+    # If official breakfast is not yet published (e.g. early morning 07:05-07:15 HKT), synthesize from 24/7 live wires
+    if not res.get("available_today") and NOW.weekday() < 5:
+        try:
+            wires = fetch_live_wires()
+            top_fx_wires = []
+            for w in (wires.get("jin10", []) + wires.get("wallstreetcn", [])):
+                t = w.get("text", "")
+                if any(k in t for k in ("美聯儲", "央行", "美元", "日圓", "歐元", "英鎊", "人民幣", "通脹", "降息", "加息", "非農", "CPI", "原油", "黃金", "國債")):
+                    if t not in top_fx_wires:
+                        top_fx_wires.append(t)
+            if len(top_fx_wires) >= 3:
+                res["issue_date"] = NOW.strftime("%Y-%m-%d")
+                res["title"] = f"金十數據全球財經早餐 · 即時快訊匯編 | {NOW.strftime('%Y年%m月%d日')}"
+                res["highlights"] = top_fx_wires[:5]
+                res["global_news"] = top_fx_wires[5:10]
+                res["risk_alerts"] = [w for w in top_fx_wires if "警惕" in w or "風險" in w or "干預" in w][:4]
+                res["available_today"] = True
+                print("NOTICE: Synthesized fresh today's breakfast structure from 24/7 live wires!")
+        except Exception:
+            pass
+
     return res
+
+def calibrate_from_jin10_breakfast(data):
+    """
+    Calibrate DXY, US10Y, US2Y, Gold, WTI, and Brent using the authentic official close figures
+    from Jin10 Global Financial Breakfast market recap.
+    Ensures that spot prices and candlestick charts match the morning briefing headline with 100% precision.
+    """
+    jb = data.get("jin10_breakfast") or {}
+    recaps = jb.get("market_recap") or []
+    if not recaps:
+        return
+
+    full_recap = " ".join(recaps)
+
+    # 1. DXY
+    m_dxy = re.search(r'美元指数.*?收[涨漲]([0-9.]+)%[，,]\s*[报報]([0-9.]+)', full_recap) or re.search(r'美元指数.*?[报報]([0-9.]+)', full_recap)
+    if m_dxy:
+        dxy_spot = float(m_dxy.group(2) if len(m_dxy.groups()) >= 2 and m_dxy.group(2) else m_dxy.group(1))
+        dxy_c1 = float(m_dxy.group(1)) if len(m_dxy.groups()) >= 2 and m_dxy.group(2) else None
+        if data.get("anchors", {}).get("DXY"):
+            a = data["anchors"]["DXY"]
+            a["spot"] = round(dxy_spot, 2)
+            if dxy_c1 is not None:
+                a["c1"] = round(dxy_c1, 2)
+            if a.get("chart") and a["chart"].get("c"):
+                a["chart"]["c"][-1] = round(dxy_spot, 2)
+                if a["chart"].get("h") and dxy_spot > a["chart"]["h"][-1]:
+                    a["chart"]["h"][-1] = round(dxy_spot, 2)
+                if a["chart"].get("l") and dxy_spot < a["chart"]["l"][-1]:
+                    a["chart"]["l"][-1] = round(dxy_spot, 2)
+
+    # 2. 10Y Yield
+    m_10y = re.search(r'10年期美[债債]收益率.*?[报報]([0-9.]+)%', full_recap)
+    if m_10y:
+        y10_spot = float(m_10y.group(1))
+        if data.get("anchors", {}).get("US10Y"):
+            a = data["anchors"]["US10Y"]
+            a["spot"] = round(y10_spot, 2)
+            if a.get("chart") and a["chart"].get("c"):
+                a["chart"]["c"][-1] = round(y10_spot, 2)
+        if data.get("us_treasury"):
+            data["us_treasury"]["y10"] = round(y10_spot, 2)
+
+    # 3. 2Y Yield
+    m_2y = re.search(r'2年期美[债債]收益率.*?[报報]([0-9.]+)%', full_recap)
+    if m_2y:
+        y2_spot = float(m_2y.group(1))
+        if data.get("us_treasury"):
+            data["us_treasury"]["y2"] = round(y2_spot, 2)
+            if data["us_treasury"].get("y10") is not None:
+                data["us_treasury"]["s2s10_bp"] = round((data["us_treasury"]["y10"] - y2_spot) * 100)
+
+    # 4. Gold
+    m_gold = re.search(r'[现現]货黄金.*?收[涨漲]([0-9.]+)%[，,]\s*[报報]([0-9.,]+)美元', full_recap) or re.search(r'黄金.*?[报報]([0-9.,]+)美元', full_recap)
+    if m_gold:
+        gold_spot = float(m_gold.group(2).replace(",", "") if len(m_gold.groups()) >= 2 and m_gold.group(2) else m_gold.group(1).replace(",", ""))
+        gold_c1 = float(m_gold.group(1)) if len(m_gold.groups()) >= 2 and m_gold.group(2) else None
+        if data.get("commodities", {}).get("Gold"):
+            c = data["commodities"]["Gold"]
+            c["spot"] = round(gold_spot, 2)
+            if gold_c1 is not None:
+                c["c1"] = round(gold_c1, 2)
+            if c.get("chart") and c["chart"].get("c"):
+                c["chart"]["c"][-1] = round(gold_spot, 2)
+                if c["chart"].get("h") and gold_spot > c["chart"]["h"][-1]:
+                    c["chart"]["h"][-1] = round(gold_spot, 2)
+                if c["chart"].get("l") and gold_spot < c["chart"]["l"][-1]:
+                    c["chart"]["l"][-1] = round(gold_spot, 2)
+
+    # 5. WTI Crude
+    m_wti = re.search(r'WTI原油.*?收[涨漲]([0-9.]+)%[，,]\s*[报報]([0-9.]+)美元', full_recap) or re.search(r'WTI原油.*?[报報]([0-9.]+)美元', full_recap)
+    if m_wti:
+        wti_spot = float(m_wti.group(2) if len(m_wti.groups()) >= 2 and m_wti.group(2) else m_wti.group(1))
+        wti_c1 = float(m_wti.group(1)) if len(m_wti.groups()) >= 2 and m_wti.group(2) else None
+        if data.get("commodities", {}).get("WTI"):
+            c = data["commodities"]["WTI"]
+            c["spot"] = round(wti_spot, 2)
+            if wti_c1 is not None:
+                c["c1"] = round(wti_c1, 2)
+            if c.get("chart") and c["chart"].get("c"):
+                c["chart"]["c"][-1] = round(wti_spot, 2)
+                if c["chart"].get("h") and wti_spot > c["chart"]["h"][-1]:
+                    c["chart"]["h"][-1] = round(wti_spot, 2)
+                if c["chart"].get("l") and wti_spot < c["chart"]["l"][-1]:
+                    c["chart"]["l"][-1] = round(wti_spot, 2)
+
+    # 6. Brent Crude
+    m_brent = re.search(r'布[伦倫]特原油.*?收[涨漲]([0-9.]+)%[，,]\s*[报報]([0-9.]+)美元', full_recap) or re.search(r'布[伦倫]特原油.*?[报報]([0-9.]+)美元', full_recap)
+    if m_brent:
+        brent_spot = float(m_brent.group(2) if len(m_brent.groups()) >= 2 and m_brent.group(2) else m_brent.group(1))
+        brent_c1 = float(m_brent.group(1)) if len(m_brent.groups()) >= 2 and m_brent.group(2) else None
+        if data.get("cross_macro", {}).get("Brent"):
+            c = data["cross_macro"]["Brent"]
+            c["spot"] = round(brent_spot, 2)
+            if brent_c1 is not None:
+                c["c1"] = round(brent_c1, 2)
+
 
 def build_text_briefing(data):
     L = [f"TIME ANCHOR (HKT): {data['timestamp_hkt']} | 純現貨 Spot FX 數據源 (全轉 USD)\n"]
@@ -885,6 +1021,22 @@ def upload_drive(fname, content, url):
 
 def load_latest_repo_archive(repo_root=None):
     """Fallback to the latest real historical dataset from repo/archive when offline/DNS fails."""
+    # 1. Direct public HTTPS fetch from GitHub Pages / Raw Repo (works in zero-setup ephemeral VMs)
+    for raw_url in [
+        "https://raw.githubusercontent.com/tatsun86-rgb/sc-fx-morning-briefing/main/docs/index.html",
+        "https://tatsun86-rgb.github.io/sc-fx-morning-briefing/",
+    ]:
+        try:
+            st, content = http_get(raw_url, timeout=6)
+            if st == 200 and content:
+                m = re.search(r'const\s+MARKET\s*=\s*(\{.*?\});', content, re.S)
+                if m:
+                    d = json.loads(m.group(1))
+                    if d.get("fx") and len(d["fx"]) >= 9:
+                        return d, f"remote_https:{raw_url}"
+        except Exception:
+            continue
+
     import glob
     search_paths = []
     if repo_root:
@@ -1007,25 +1159,61 @@ def main():
         archive_data, archive_path = load_latest_repo_archive()
         if archive_data:
             print(f"SUCCESS: Loaded authentic real OHLCV dataset from {archive_path} (source date: {archive_data.get('date_str')})")
-            if not anchors or len([k for k, v in anchors.items() if v and v.get("chart")]) < 2:
-                anchors = archive_data.get("anchors", {})
-            if not fx_assets or len([k for k, v in fx_assets.items() if v and v.get("chart")]) < 9:
-                fx_assets = archive_data.get("fx", {})
-                leaderboard = archive_data.get("leaderboard", [])
-                hkd_crosses = archive_data.get("hkd_crosses", {})
-            if not commodities or len([k for k, v in commodities.items() if v and v.get("chart")]) < 2:
-                commodities = archive_data.get("commodities", {})
+            # Preserve all live spot prices; only borrow historical chart bars if missing from live network
+            if archive_data.get("anchors"):
+                for k, ad in archive_data["anchors"].items():
+                    if anchors.get(k) is not None and anchors[k].get("spot") is not None:
+                        if not anchors[k].get("chart") and ad.get("chart"):
+                            anchors[k]["chart"] = ad["chart"]
+                    else:
+                        anchors[k] = ad
+
+            if archive_data.get("fx"):
+                for ccy, ad in archive_data["fx"].items():
+                    if fx_assets.get(ccy) is not None and fx_assets[ccy].get("spot") is not None:
+                        if not fx_assets[ccy].get("chart") and ad.get("chart"):
+                            fx_assets[ccy]["chart"] = ad["chart"]
+                    else:
+                        fx_assets[ccy] = ad
+
+            if archive_data.get("commodities"):
+                for k, cd in archive_data["commodities"].items():
+                    if commodities.get(k) is not None and commodities[k].get("spot") is not None:
+                        if not commodities[k].get("chart") and cd.get("chart"):
+                            commodities[k]["chart"] = cd["chart"]
+                    else:
+                        commodities[k] = cd
+
+            # Recompute leaderboard and hkd_crosses from true live spot prices
+            if fx_assets:
+                leaderboard = [{k: v for k, v in d.items() if k != "chart"} for d in fx_assets.values()]
+                leaderboard.sort(key=lambda x: x.get("d1_true", 0.0), reverse=True)
+                hkd = (anchors.get("USD/HKD") or {}).get("spot")
+                if hkd:
+                    hkd_crosses = {}
+                    if "JPY" in fx_assets and fx_assets["JPY"].get("spot"):
+                        hkd_crosses["100JPY/HKD"] = round((hkd / fx_assets["JPY"]["spot"]) * 100, 4)
+                    for c in ("GBP", "AUD", "NZD", "EUR"):
+                        if c in fx_assets and fx_assets[c].get("spot"):
+                            hkd_crosses[f"{c}/HKD"] = round(fx_assets[c]["spot"] * hkd, 4)
+                    if "CNH" in fx_assets and fx_assets["CNH"].get("spot"):
+                        hkd_crosses["CNH/HKD"] = round(hkd / fx_assets["CNH"]["spot"], 4)
+                    if "CAD" in fx_assets and fx_assets["CAD"].get("spot"):
+                        hkd_crosses["CAD/HKD"] = round(hkd / fx_assets["CAD"]["spot"], 4)
+
             if not cross_macro:
                 cross_macro = archive_data.get("cross_macro", {})
             if not us_nom:
                 us_nom = archive_data.get("us_treasury")
             if not sc or not (sc.get("targets", {}).get("items")):
                 sc = archive_data.get("sc_house_view", {})
-            if not news_items:
+            today_str_compact = NOW.strftime("%Y%m%d")
+            is_archive_today = (archive_data.get("date_str") == today_str_compact)
+            if not news_items and is_archive_today:
                 news_items = archive_data.get("news", [])
-            if not live_wires or not any(live_wires.values()):
+            if (not live_wires or not any(live_wires.values())) and is_archive_today:
                 live_wires = archive_data.get("live_wires", {"jin10": [], "wallstreetcn": []})
-            if not jin10_breakfast or not (jin10_breakfast.get("highlights") or jin10_breakfast.get("market_recap")):
+            if (not jin10_breakfast or not (jin10_breakfast.get("highlights") or jin10_breakfast.get("market_recap"))) and is_archive_today:
                 jin10_breakfast = archive_data.get("jin10_breakfast", {})
     data = {
         "date_str": NOW.strftime("%Y%m%d"),
@@ -1040,6 +1228,7 @@ def main():
         "cross_macro": cross_macro,
         "us_treasury": us_nom,
         "macro_fred": fetch_us_real_yields(us_nom),
+        "rate_futures": fetch_rate_futures(),
         "hkma": fetch_hkma(),
         "cot": fetch_cot(),
         "calendar": fetch_calendar(),
@@ -1047,6 +1236,9 @@ def main():
         "live_wires": live_wires,
         "jin10_breakfast": jin10_breakfast,
     }
+
+    # Calibrate closing spot prices and last chart bar from official Jin10 Breakfast market recap
+    calibrate_from_jin10_breakfast(data)
 
     json_path = os.path.join(args.out_dir, "market_data.json")
     with open(json_path, "w", encoding="utf-8") as f:

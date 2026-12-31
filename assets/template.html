@@ -423,31 +423,38 @@
     /* ============================================================
        SECTION 03: DEDICATED HOT TOPICS & BREAKING INTELLIGENCE (圖文並茂)
        ============================================================ */
-    .hot-topics-stack { display: flex; flex-direction: column; gap: 0; margin-top: 8px; }
+    /* ============================================================
+       SECTION 03: DEDICATED HOT TOPICS & BREAKING INTELLIGENCE (左右排版 · 一版過)
+       ============================================================ */
+    .hot-topics-stack { display: flex; flex-direction: column; gap: 0; margin-top: 6px; }
     .hot-topic-card {
       background: #ffffff; border: var(--card-border); border-radius: var(--rounded-lg);
-      padding: 14px 18px; display: flex; flex-direction: column; gap: 10px;
+      padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;
       box-shadow: 0 4px 18px rgba(11,59,73,0.06);
     }
     .hot-topic-header {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      flex-wrap: wrap; border-bottom: 1.5px solid var(--outline-variant); padding-bottom: 6px;
+      flex-wrap: wrap; border-bottom: 1.5px solid var(--outline-variant); padding-bottom: 5px;
     }
-    .hot-topic-title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .hot-topic-title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .hot-topic-title-wrap h3 {
-      margin: 0; font-family: var(--font-headline); font-size: 1.12rem; color: var(--on-surface); line-height: 1.3;
+      margin: 0; font-family: var(--font-headline); font-size: 1.05rem; color: var(--on-surface); line-height: 1.25;
     }
     .hot-topic-status-badge {
-      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px;
       border-radius: var(--rounded); background: #fdf2f2; border: 1px solid #f5c2c2;
-      color: var(--error); font-family: var(--font-label); font-size: 0.70rem; font-weight: 700;
+      color: var(--error); font-family: var(--font-label); font-size: 0.68rem; font-weight: 700;
     }
-    .hot-topic-hero-grid {
-      display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 12px; align-items: stretch;
+    /* 左右雙欄排版 (Left: 圖片 + 核心溝通要點 | Right: 2x2 四大階層矩陣) 一版過睇曬 */
+    .hot-topic-body-split {
+      display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 12px; align-items: stretch;
+    }
+    .hot-topic-left-col {
+      display: flex; flex-direction: column; gap: 8px; justify-content: space-between;
     }
     .hot-topic-photo-box {
       position: relative; border-radius: var(--rounded); overflow: hidden;
-      background: #e6e2d6; border: 1px solid var(--outline-variant); min-height: 120px; max-height: 135px;
+      background: #e6e2d6; border: 1px solid var(--outline-variant); height: 130px;
       display: flex; flex-direction: column; justify-content: flex-end;
     }
     .hot-topic-img {
@@ -455,34 +462,43 @@
       object-fit: cover; object-position: center 25%; display: block;
     }
     .hot-topic-photo-overlay {
-      position: relative; z-index: 2; padding: 5px 8px;
+      position: relative; z-index: 2; padding: 4px 8px;
       background: linear-gradient(180deg, rgba(11,59,73,0) 0%, rgba(11,59,73,0.88) 100%);
       color: #ffffff;
     }
     .hot-topic-photo-caption {
-      font-family: var(--font-label); font-size: 0.65rem; color: #e6e2d6; line-height: 1.25;
+      font-family: var(--font-label); font-size: 0.62rem; color: #e6e2d6; line-height: 1.2;
     }
     .hot-topic-takeaway-box {
       background: #fdfbf7; border: 1px solid #ebd9b5; border-left: 4px solid var(--primary);
-      border-radius: var(--rounded); padding: 10px 14px; display: flex; flex-direction: column;
-      justify-content: center; gap: 4px;
+      border-radius: var(--rounded); padding: 8px 12px; display: flex; flex-direction: column;
+      justify-content: center; gap: 4px; flex: 1;
     }
     .hot-topic-takeaway-badge {
-      font-family: var(--font-label); font-size: 0.68rem; font-weight: 800; color: var(--primary);
+      font-family: var(--font-label); font-size: 0.66rem; font-weight: 800; color: var(--primary);
       text-transform: uppercase; letter-spacing: 0.05em; display: inline-flex; align-items: center; gap: 4px;
     }
     .hot-topic-takeaway-text {
-      font-size: 0.83rem; line-height: 1.48; color: var(--on-surface); font-weight: 500;
+      font-size: 0.77rem; line-height: 1.42; color: var(--on-surface); font-weight: 500;
     }
-    .hot-topic-takeaway-text strong {
-      color: #002a3a; font-weight: 700; background: rgba(197, 160, 89, 0.16); padding: 1px 4px; border-radius: 3px;
+    /* Highlight 重要字眼醒目標註 (Soft Champagne Gold Background + Gold Underline) */
+    .hot-topic-takeaway-text strong,
+    .hot-topic-tier-list li strong,
+    .hot-topic-tier-list li mark {
+      color: #002a3a; font-weight: 700;
+      background: rgba(197, 160, 89, 0.28);
+      border-bottom: 2px solid #c5a059;
+      padding: 1px 4px; border-radius: 3px;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
     }
-    .hot-topic-tiers-grid {
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+    /* 右側 2x2 四大階層矩陣 */
+    .hot-topic-right-col {
+      display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px;
     }
     .hot-topic-tier-card {
       background: #faf9f5; border: 1px solid var(--outline-variant); border-radius: var(--rounded);
-      padding: 8px 10px; display: flex; flex-direction: column; gap: 4px;
+      padding: 7px 10px; display: flex; flex-direction: column; gap: 3px; justify-content: flex-start;
     }
     .hot-topic-tier-card.tier-1 { border-left: 4px solid var(--secondary); }
     .hot-topic-tier-card.tier-2 { border-left: 4px solid var(--error); }
@@ -490,20 +506,18 @@
     .hot-topic-tier-card.tier-4 { border-left: 4px solid var(--primary); }
     .hot-topic-tier-head {
       display: flex; align-items: center; justify-content: space-between; gap: 4px;
-      border-bottom: 1px dashed var(--outline-variant); padding-bottom: 3px;
+      border-bottom: 1px dashed var(--outline-variant); padding-bottom: 2px;
     }
     .hot-topic-tier-title {
-      font-family: var(--font-label); font-size: 0.72rem; font-weight: 700; color: var(--on-surface);
+      font-family: var(--font-label); font-size: 0.70rem; font-weight: 700; color: var(--on-surface);
     }
     .hot-topic-tier-sub {
-      font-family: var(--font-label); font-size: 0.60rem; color: var(--on-surface-variant);
+      font-family: var(--font-label); font-size: 0.58rem; color: var(--on-surface-variant);
     }
     .hot-topic-tier-list {
-      margin: 0; padding-left: 0.85rem; display: flex; flex-direction: column; gap: 4px;
-      font-size: 0.76rem; line-height: 1.38; color: var(--on-surface);
+      margin: 0; padding-left: 0.85rem; display: flex; flex-direction: column; gap: 3px;
+      font-size: 0.73rem; line-height: 1.35; color: var(--on-surface);
     }
-    .hot-topic-tier-list li strong { color: #002a3a; font-weight: 700; }
-    @media (max-width: 1100px) { .hot-topic-tiers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
     /* Section 5 */
     .calendar-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; background: var(--surface-container); padding: 9px 11px; border-radius: var(--rounded-lg); margin-bottom: 8px; }
@@ -515,7 +529,7 @@
     @media (max-width: 960px) {
       .asset-selector { grid-template-columns: repeat(6, minmax(0, 1fr)); }
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .fx-strength-layout, .geo-body-grid, .meta-strip, .hot-topic-hero-grid, .hot-topic-tiers-grid { grid-template-columns: 1fr; }
+      .fx-strength-layout, .geo-body-grid, .meta-strip, .hot-topic-body-split { grid-template-columns: 1fr; } .hot-topic-right-col { grid-template-columns: 1fr; }
     }
     @media (max-width: 740px) {
       .explorer-shell, .live-strip-grid, .ideas-grid, .morning-pitch-list, .dual-strat-grid, .kpi-grid, .calendar-controls { grid-template-columns: 1fr; }
@@ -778,7 +792,7 @@
     <!-- 04 / CENTRAL BANK POLICY MATRIX -->
     <section id="sec-central-banks">
       <div class="dossier-bar">
-        <div class="dossier-bar-left"><span class="dossier-pill">POLICY MATRIX</span><span class="dossier-meta">基準利率 · 最新決議 · 市場定價與渣打 CIO 含義</span></div>
+        <div class="dossier-bar-left"><span class="dossier-pill">POLICY MATRIX</span><span class="dossier-meta">主要央行官方決議 · 利率期貨/OIS 市場隱含定價 · 渣打 CIO 觀點</span></div>
         <span class="section-index">04 / 全球央行政策矩陣</span>
       </div>
       <div class="toolbar">
@@ -800,7 +814,7 @@
               <col style="width:23%;">
               <col style="width:25%;">
             </colgroup>
-            <thead><tr><th>央行</th><th style="text-align:right;">利率</th><th>近期立場</th><th>最新通脹與經濟脈絡</th><th>市場定價與前瞻</th><th>渣打 CIO 觀點與匯率含義</th></tr></thead>
+            <thead><tr><th>央行</th><th style="text-align:right;">利率</th><th>近期立場</th><th>最新通脹與經濟脈絡</th><th>市場定價與前瞻（期貨與 OIS 基準）</th><th>渣打 CIO 觀點與匯率含義</th></tr></thead>
             <tbody id="cb-tbody"></tbody>
           </table>
         </div>
@@ -1371,7 +1385,7 @@
         </div>
 
         <div class="tech-compact-bar">
-          <div class="tech-chip"><span class="tech-chip-label">${esc(a.extra_metric_label || "參考指標")}</span><span class="tech-chip-val">${esc(a.extra_metric_val || "Spot")}</span></div>
+          <div class="tech-chip"><span class="tech-chip-label">${esc(a.extra_metric_label && !a.extra_metric_label.includes("RSI") ? a.extra_metric_label : "港元交叉盤")}</span><span class="tech-chip-val">${esc(a.extra_metric_label && !a.extra_metric_label.includes("RSI") ? a.extra_metric_val : (fmt(md.spot*7.8427, 4)))}</span></div>
           <div class="tech-chip"><span class="tech-chip-label">近 20 日高低區間</span><span class="tech-chip-val">${fmt(md.low20)} – ${fmt(md.high20)}</span></div>
           <div class="tech-chip"><span class="tech-chip-label">上日高低 (PDL–PDH)</span><span class="tech-chip-val">${fmt(md.pdl)} – ${fmt(md.pdh)}</span></div>
           <div class="tech-chip"><span class="tech-chip-label">RSI(14) 動能狀態</span><span class="tech-chip-val">${md.rsi != null ? md.rsi + (md.rsi >= 65 ? " (偏強)" : (md.rsi <= 35 ? " (逼近超賣)" : " (中性整固)")) : "--"}</span></div>
@@ -1596,39 +1610,73 @@
                   <span class="dossier-meta">${esc(ev.meta)}</span>
                 </div>
               </div>
-              <div class="hot-topic-hero-grid">
-                <div class="hot-topic-photo-box">
-                  ${ev.photo_data_uri ? `
-                    <img class="hot-topic-img" src="${ev.photo_data_uri}" alt="${esc(stripMd(ev.title))}">
-                    <div class="hot-topic-photo-overlay">
-                      <div class="hot-topic-photo-caption">📷 ${esc(ev.photo_credit || "新聞現場實景配圖")}</div>
-                    </div>
-                  ` : `
-                    <div style="padding:20px;text-align:center;color:var(--on-surface-variant);font-size:0.8rem;">
-                      📷 新聞現場實景配圖
-                    </div>
-                  `}
-                </div>
-                <div class="hot-topic-takeaway-box">
-                  <div class="hot-topic-takeaway-badge">市場核心觀點與溝通要點</div>
-                  <div class="hot-topic-takeaway-text">${fmtRich(ev.summary_quote || "")}</div>
-                </div>
-              </div>
-              <div class="hot-topic-tiers-grid">
-                ${['tier1_facts', 'tier2_stakeholders', 'tier3_transmission', 'tier4_watchlist'].map((tKey, tIdx) => {
-                  const tier = (ev.tiers || {})[tKey] || {};
-                  return `
-                    <div class="hot-topic-tier-card tier-${tIdx+1}">
-                      <div class="hot-topic-tier-head">
-                        <span class="hot-topic-tier-title">${esc(tier.label || "")}</span>
-                        <span class="hot-topic-tier-sub">${esc(tier.subtitle || "")}</span>
+              <div class="hot-topic-body-split">
+                <!-- 左側：現場新聞照片 + 核心溝通結論 -->
+                <div class="hot-topic-left-col">
+                  <div class="hot-topic-photo-box">
+                    ${ev.photo_data_uri ? `
+                      <img class="hot-topic-img" src="${ev.photo_data_uri}" alt="${esc(stripMd(ev.title))}">
+                      <div class="hot-topic-photo-overlay">
+                        <div class="hot-topic-photo-caption">📷 ${esc(ev.photo_credit || "新聞現場實景配圖")}</div>
                       </div>
-                      <ul class="hot-topic-tier-list">
-                        ${(tier.points || []).map(p => `<li>${fmtRich(p)}</li>`).join("")}
-                      </ul>
-                    </div>
-                  `;
-                }).join("")}
+                    ` : `
+                      <div style="padding:20px;text-align:center;color:var(--on-surface-variant);font-size:0.8rem;">
+                        📷 新聞現場實景配圖
+                      </div>
+                    `}
+                  </div>
+                  <div class="hot-topic-takeaway-box">
+                    <div class="hot-topic-takeaway-badge">市場核心觀點與溝通要點</div>
+                    <div class="hot-topic-takeaway-text">${fmtRich(ev.summary_quote || (ev.strategic_context && ev.strategic_context.core_quote) || "")}</div>
+                  </div>
+                </div>
+
+                <!-- 右側：2x2 四大階層矩陣 (一版過睇曬) -->
+                <div class="hot-topic-right-col">
+                  ${(() => {
+                    let tiers = ev.tiers || {};
+                    if (!tiers.tier1_facts && (ev.strategic_context || ev.diplomatic_alignment || ev.fx_transmission || ev.upcoming_watchlist)) {
+                      tiers = {
+                        tier1_facts: {
+                          label: "戰略事態與軍事動態",
+                          subtitle: "核心事實與時間線",
+                          points: [ev.strategic_context?.timeline, ev.strategic_context?.action].filter(Boolean)
+                        },
+                        tier2_stakeholders: {
+                          label: "大國博弈與外交立場",
+                          subtitle: "各方表態與衝突升級風險",
+                          points: Object.values(ev.diplomatic_alignment || {}).filter(Boolean)
+                        },
+                        tier3_transmission: {
+                          label: "外匯與跨資產定價傳導",
+                          subtitle: "匯率、息差與避險資產反應",
+                          points: Object.values(ev.fx_transmission || {}).filter(Boolean)
+                        },
+                        tier4_watchlist: {
+                          label: "關鍵催化劑與觀察清單",
+                          subtitle: "未來 24–72 小時關鍵節點",
+                          points: Object.values(ev.upcoming_watchlist || {}).filter(Boolean)
+                        }
+                      };
+                    }
+                    return ['tier1_facts', 'tier2_stakeholders', 'tier3_transmission', 'tier4_watchlist'].map((tKey, tIdx) => {
+                      const tier = tiers[tKey] || {};
+                      const points = tier.points || [];
+                      if (!points.length && !tier.label) return '';
+                      return `
+                        <div class="hot-topic-tier-card tier-${tIdx+1}">
+                          <div class="hot-topic-tier-head">
+                            <span class="hot-topic-tier-title">${esc(tier.label || "")}</span>
+                            <span class="hot-topic-tier-sub">${esc(tier.subtitle || "")}</span>
+                          </div>
+                          <ul class="hot-topic-tier-list">
+                            ${points.map(p => `<li>${fmtRich(p)}</li>`).join("")}
+                          </ul>
+                        </div>
+                      `;
+                    }).join("");
+                  })()}
+                </div>
               </div>
             </article>
           `).join("")}

@@ -35,6 +35,8 @@ description: Automated Standard Chartered Hong Kong Treasury Specialist (TS) mor
       - **粗體重點字眼（Selective Bolding）**：關鍵行動主體、官方聲明、點位與貨幣代碼全數粗體高亮（`**...**`），助 RM 15 秒掌握全貌。
       - **全端同步**：該 5 大模組架構同步體現於 HTML Dossier、Word 深度底稿（.docx）、Google Docs（供 NotebookLM 匯入查閱）及 Canva 簡報中。
 
+  15. **全球央行矩陣嚴格以利率期貨與 OIS 掉期市場定價為基準（INTEREST RATE FUTURES & OIS BENCHMARK STANDARDIZATION — ZERO GUESSWORK）**: Section 04 全球 9 大央行之基準政策利率必須 100% 精準反映官方最新決議（如 BoJ 1.50%、BoE 4.00%、RBA 4.85%、BoC 2.75%、Fed 4.00%–4.25%），且「市場定價與前瞻」欄位必須統一採用**機構級利率期貨與 OIS 掉期市場之真實隱含機率、終端利率與降息/加息空間**作為權威標準（美聯儲以 CME FedWatch/30D Fed Funds 期貨 ZQ=F 與 SOFR SR3=F 為標準；歐央行以 €STR OIS 為標準；日銀以 TONA OIS 為標準；英倫銀行以 SONIA 利率期貨/掉期為標準；澳聯儲以 ASX 30D 現金利率期貨為標準；紐聯儲以 NZD OIS 為標準；加央行以 CORRA 掉期為標準；瑞央行以 SARON 互換為標準；人行以 DR007 及中金所國債期貨隱含收益率為標準），嚴禁主觀猜測或使用過期數月之陳舊數據。
+
 ## Exact Execution Steps (Every Morning Run)
 
 ### Step 1: Retrieve Bundled Files
@@ -52,8 +54,12 @@ This produces:
 - `<scratch>/out/market_data.json` (full data + official SC 3M/12M targets + 130-day real OHLCV/SMA/RSI arrays + `news[*].image_url` authentic wire news photos from Investing.com HK/EN, CnYes, CNBC, ING, ActionFX + `live_wires` from Jin10 & WallstreetCN + `jin10_breakfast` FX/macro-filtered Jin10 Global Financial Breakfast)
 - `<scratch>/out/market_summary.json` (compact summary without chart arrays — read this file!)
 
-### Step 3: Supplement SC House View & Tier-1 Bank Quotes (if needed)
-- Read `<scratch>/out/market_summary.json`, paying close attention to:
+### Step 3: Verify News Freshness & Supplement Live Headlines (MANDATORY ANTI-STALE GUARD)
+- Read `<scratch>/out/market_summary.json` and immediately verify `jin10_breakfast.issue_date`:
+  - **MANDATORY FRESHNESS CHECK**: Check whether `jin10_breakfast.issue_date` equals **TODAY'S DATE (`YYYY-MM-DD`)**.
+  - **FAIL-CLOSED LIVE SEARCH FALLBACK**: If `jin10_breakfast.available_today` is false, or `issue_date` is not today, or news items are from earlier dates: the agent **MUST immediately run `google_search`** querying `"金十數據 全球財經早餐" <TODAY_DATE>` or today's overnight foreign exchange / central bank / geopolitical breaking news, browse the fresh article, and inject today's authentic news into `<scratch>/out/market_data.json` and `<scratch>/out/market_summary.json`!
+  - **NEVER use stale news from past days as today's headlines or catalysts**.
+- Pay close attention to:
   - `sc_house_view.daily_navigator`, `sc_house_view.market_watch`, and `sc_house_view.targets.items` (all 12 assets' official SC 3M & 12M targets — priority #1).
   - `jin10_breakfast` (**金十數據全球財經早餐** — Mon–Fri ~06:55–07:02 HKT, pre-filtered for FX/rates/central-bank/geopolitics/trade/risk-alerts with A-share/HK-stock individual mover noise stripped; on weekends/holidays `available_today: false` and recent trading-day recap is optional context only). Select ONLY FX/macro-relevant high-signal news for RM talking points — and write findings cleanly in your own TS desk voice WITHOUT repeating "金十數據" in headlines or every bullet!
   - `news` (enriched with **Investing.com HK & EN Forex/Economy/Commodities**, **ING**, **CnYes**, **FXStreet HK**, **CNBC**, **ActionFX**, **BIS & G8 Central Banks**).
@@ -64,9 +70,11 @@ This produces:
 Write `<scratch>/out/analysis.json` matching the Editorial Briefing Dossier 5-section schema (**100% Hong Kong Traditional Chinese — ZERO English prose leaks in tables or cards**, ZERO `$`, ZERO DCI/options, ZERO WhatsApp/WeChat, ZERO wire-source names in headlines):
 - **MANDATORY KEY-TERM BOLDING RULE (`**重點字眼**` ACROSS ALL SECTIONS `00`–`05`)**:
   - Wrap the **2–3 most important key phrases, event conclusions, policy actions, or target numbers** in every prose bullet/cell across **ALL sections** (`cover.subheadline`, `cover.rm_briefing_pillars`, `cover.live_catalysts[*].impact`, `cover.top_ideas[*].desc`, `slide1_drivers`, `assets[*].sc_table_stance`, `assets[*].live_event`, `assets[*].live_impact`, `assets[*].rm_selling_points`, `assets[*].dual_strategy`, `assets[*].risk_note`, `central_banks`, `cb_conclusions`, `geopolitics`, `calendar`) using `**...**` (e.g., `**東京核心 CPI 破 3.1%**`、`**渣打 3M 目標 157 / 12M 151**`、`**162 干預警戒區**`). Keep bolding selective (~20–30% of text) so key points jump out cleanly at a glance!
-- **STRICT 1-TO-1 EVENT PHOTO RELEVANCE RULE (`photo_url` / `photo_query` / `photo_theme`)**:
-  - Every photo on `cover.live_catalysts` (3 cards) and `geopolitics.events` (2 cards) MUST depict the **exact person, central bank, bilateral flags, semiconductor/commodity, or event** described in that card — NEVER generic unrelated shipping boats and NEVER `investinglive.com` / `forexlive.com` AI cartoons or English text-overlay graphics!
-  - First pick the exact matching article's `image_url` from `market_summary.json -> news` (`Investing.com` `i-invdn-com.investing.com`, `CnYes` `cimg.cnyes.cool`, `CNBC` `image.cnbcfm.com`, `ING` `think.ing.com/uploads/hero`, `ActionFX`), and make sure all 5 cards use **5 distinct photos**. Also set a precise `photo_query` (exact English Wikipedia article title), `photo_theme`, and an accurate Chinese `photo_credit` caption describing the exact scene!
+- **STRICT 1-TO-1 EVENT PHOTO RELEVANCE & DAILY FRESH PHOTO RULE (ZERO STALE BASE64 REUSE)**:
+  - 嚴禁重複使用前日 Base64 配圖字串或靜態線圖（如 SPR 儲備折線圖、紅圈剪影、宴會西裝照片、美元大眼合成圖等一律嚴禁出現）！
+  - Every photo on `cover.live_catalysts` (3 cards), `hot_topics.events` (1 card), and `geopolitics.events` (2 cards) MUST depict the **exact person, central bank, bilateral flags, real ULCC oil tanker / energy infrastructure, or breaking event** described in that card — NEVER generic unrelated graphics, NEVER line charts disguised as photos, and NEVER `investinglive.com` / `forexlive.com` AI cartoons or English text-overlay graphics!
+  - 每日必須動態根據當日最新突破事件與主題自動匹配抓取真實新聞實景或官方機構總部高解析度攝影（優先由 `CNBC`、`CnYes 鉅亨網`、`ActionFX`、`FXStreetHK`、`ING` 或 Wikimedia 官方建築與海事航道實景抓取；自動過濾防盜鏈 403 來源如 `Investing.com CDN`）。
+  - 若更換事件標題或內容，嚴禁沿用舊 `photo_data_uri`；必須使用 `--force-refresh-photos` 強制重抓並重新壓縮為 16:9 Base64 JPEG（`build_presentation.py` 自動寫回 `analysis.json`），確保每日晨報插圖 100% 嶄新且與當日宏觀主題嚴絲合縫！
 - `cover`: `{ headline (NO media source names!), subheadline (NO media source names!), rm_briefing_pillars: [3 concise numbered morning-briefing bullets with **bold** takeaways], rm_briefing_summary, live_catalysts: [{tag, ccy, event (NO media source names!), impact, photo_url, photo_query, photo_theme, photo_credit} x3], top_ideas: [{dir ("LONG"|"SHORT"), pair, asset_key, horizon, title, desc} x3], sc_house_summary: [3-4 bullets citing SC official 3M/12M targets] }`
 - `slide1_drivers`: Object mapping `"EUR","GBP","AUD","NZD","JPY","CAD","CHF","SGD","CNH"` to concise **pure 24H objective market event & driver** strings with `**bold**` key drivers (NO House View in Section 01 rightmost column; do NOT prefix with wire-source names).
 - `assets`: Array of **exact 12 objects** in order (`DXY`, `EUR`, `GBP`, `JPY` [pure USD/JPY spot], `AUD`, `NZD`, `CAD`, `CHF`, `SGD`, `CNH`, `Gold`, `WTI`). Designed for **true zero-scroll one-page viewing** (39% compact 2-panel Candlestick+RSI chart left : 61% event-driven RM pitch + two-way Long/Short strategy right!).
@@ -96,7 +104,8 @@ python3 <scratch>/build_presentation.py \
   --market <scratch>/out/market_data.json \
   --analysis <scratch>/out/analysis.json \
   --template <scratch>/template.html \
-  --out <Artifact Directory Path>/ts_fx_morning_briefing_YYYYMMDD.html
+  --out <Artifact Directory Path>/ts_fx_morning_briefing_YYYYMMDD.html \
+  --force-refresh-photos
 ```
 Verify `BUILT_OK ... photos=5 ... compliance=PASS`.
 

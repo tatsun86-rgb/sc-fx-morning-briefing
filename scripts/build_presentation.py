@@ -14,33 +14,36 @@ HDR_WEB = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/
 
 # High-specificity verified Wikimedia Commons real event/subject photography fallbacks
 THEME_PHOTOS = {
-    "ueda": ("https://upload.wikimedia.org/wikipedia/commons/b/be/BOJ_governor_Kazuo_Ueda_%28cropped%29.jpg", "日銀總裁植田和男 · Wikimedia Commons"),
-    "boj": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Bank_of_Japan_2010.jpg/960px-Bank_of_Japan_2010.jpg", "日本銀行東京總部 · Wikimedia Commons"),
-    "fed_warsh": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Official_portrait_of_Kevin_M._Warsh_%28cropped%292.jpg/960px-Official_portrait_of_Kevin_M._Warsh_%28cropped%292.jpg", "聯儲局主席 Kevin Warsh · Wikimedia Commons"),
+    "fed": ("https://image.cnbcfm.com/api/v1/image/108567671-1796847003198-gettyimages-2308477161-AFP_E2239B4.jpeg?v=1796847026&w=1920&h=1080", "美聯儲官員與利率政策記者會 · CNBC / AFP"),
+    "fed_warsh": ("https://image.cnbcfm.com/api/v1/image/108567671-1796847003198-gettyimages-2308477161-AFP_E2239B4.jpeg?v=1796847026&w=1920&h=1080", "美聯儲官員與利率政策記者會 · CNBC / AFP"),
     "us_treasury": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/U.S._Treasury_Building_and_Albert_Gallatin_Statue.jpg/960px-U.S._Treasury_Building_and_Albert_Gallatin_Statue.jpg", "美國財政部大樓 · Wikimedia Commons"),
-    "oil_storage": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/US_Strategic_Petroleum_Reserve.webp/960px-US_Strategic_Petroleum_Reserve.webp", "美國戰略原油儲備設施 · Wikimedia Commons"),
-    "semiconductor": ("https://upload.wikimedia.org/wikipedia/commons/f/ff/ICC_2008_Poland_Silicon_Wafer_1_edit.png", "半導體晶圓實景 · Wikimedia Commons"),
-    "cuba": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/DJI_0197_crp_wiki.jpg/960px-DJI_0197_crp_wiki.jpg", "古巴哈瓦那與加勒比海實景 · Wikimedia Commons"),
-    "pentagon": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/The_Pentagon%2C_Headquarters_of_the_US_Department_of_Defense_%28cropped2%29.jpg/960px-The_Pentagon%2C_Headquarters_of_the_US_Department_of_Defense_%28cropped2%29.jpg", "美國國防部五角大樓 · Wikimedia Commons"),
+    "usd_chart": ("https://cimg.cnyes.cool/prod/news/6709388/l/0e749b0802548190f8ef180bc0edd4e4.jpg", "美元指數與美聯儲官方印章市場走勢 · 鉅亨網"),
+    "trading_floor": ("https://image.cnbcfm.com/api/v1/image/107173133-1672756548639-gettyimages-1245889002-AFP_336B2XQ.jpeg?v=1701362786&w=1920&h=1080", "國際外匯與大宗商品多屏交易大廳 · CNBC / AFP"),
+    "nyse": ("https://image.cnbcfm.com/api/v1/image/107173133-1672756548639-gettyimages-1245889002-AFP_336B2XQ.jpeg?v=1701362786&w=1920&h=1080", "國際金融市場多屏交易大廳 · CNBC / AFP"),
+    "boj": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Bank_of_Japan_2010.jpg/960px-Bank_of_Japan_2010.jpg", "日本銀行東京總部實景 · Wikimedia Commons"),
+    "tokyo": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Bank_of_Japan_2010.jpg/960px-Bank_of_Japan_2010.jpg", "日本銀行東京總部實景 · Wikimedia Commons"),
+    "ueda": ("https://upload.wikimedia.org/wikipedia/commons/b/be/BOJ_governor_Kazuo_Ueda_%28cropped%29.jpg", "日銀總裁植田和男 · Wikimedia Commons"),
+    "oil": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Hellespont_Alhambra-223713_v2.jpg/960px-Hellespont_Alhambra-223713_v2.jpg", "國際超大型原油輪航道實景 · Wikimedia Commons"),
+    "oil_storage": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Hellespont_Alhambra-223713_v2.jpg/960px-Hellespont_Alhambra-223713_v2.jpg", "國際超大型原油輪航道實景 · Wikimedia Commons"),
+    "tanker": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Hellespont_Alhambra-223713_v2.jpg/960px-Hellespont_Alhambra-223713_v2.jpg", "國際超大型原油輪航道實景 · Wikimedia Commons"),
+    "hormuz": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Hellespont_Alhambra-223713_v2.jpg/960px-Hellespont_Alhambra-223713_v2.jpg", "國際超大型原油輪航道實景 · Wikimedia Commons"),
+    "oil_rig": ("https://editorial.fxsstatic.com/images/i/West-Texas-Intermediate_3.png", "海上離岸原油開採與航運設施 · FXStreet"),
     "pboc": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Beijing_PBC_NewHQ.jpg/960px-Beijing_PBC_NewHQ.jpg", "中國人民銀行北京總行 · Wikimedia Commons"),
+    "cnh": ("https://cimg.cnyes.cool/prod/news/6709026/l/17fe44c77ec83f48ebc2d94d5f3db7cd.jpg", "人民幣中間價與外匯儲備走勢 · 鉅亨網"),
     "ecb_lagarde": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Lagarde_ECB_Portrait_2019.jpg/960px-Lagarde_ECB_Portrait_2019.jpg", "歐洲央行行長拉加德 · Wikimedia Commons"),
     "boe": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Bank-of-England.jpg/960px-Bank-of-England.jpg", "英倫銀行倫敦總部 · Wikimedia Commons"),
-    "gold": ("https://upload.wikimedia.org/wikipedia/commons/6/6d/Us_gold_reserves.png", "黃金儲備金庫實景 · Wikimedia Commons"),
-    "trade": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/MAERSK_MC_KINNEY_M%C3%96LLER_%26_MARSEILLE_MAERSK_%2848694054418%29.jpg/960px-MAERSK_MC_KINNEY_M%C3%96LLER_%26_MARSEILLE_MAERSK_%2848694054418%29.jpg", "跨洋貨櫃貿易實景 · Wikimedia Commons"),
+    "trade": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/MAERSK_MC_KINNEY_M%C3%96LLER_%26_MARSEILLE_MAERSK_%2848694054418%29.jpg/960px-MAERSK_MC_KINNEY_M%C3%96LLER_%26_MARSEILLE_MAERSK_%2848694054418%29.jpg", "跨洋貨櫃貿易船隊 · Wikimedia Commons"),
     "port": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Aerial_photograph_of_the_Port_of_Miami_Container_Port.jpg/960px-Aerial_photograph_of_the_Port_of_Miami_Container_Port.jpg", "國際貨櫃港口實景 · Wikimedia Commons"),
-    "nyse": ("https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/New_York_Stock_Exchange_Facade_2015.jpg/960px-New_York_Stock_Exchange_Facade_2015.jpg", "紐約華爾街證交所 · Wikimedia Commons"),
 }
 
 KEYWORD_SYNONYMS = [
-    (r"東京|日圓|日銀|日本央行|植田|JPY|BoJ|Ueda|Tokyo", ["日銀", "日圓", "日本", "東京", "植田", "boj", "yen", "jpy", "tokyo", "ueda"]),
-    (r"古巴|哈瓦那|加勒比海|美軍|空襲|拉美|Cuba|Havana|Pentagon", ["古巴", "哈瓦那", "加勒比", "空襲", "cuba", "havana", "airstrike"]),
-    (r"晶片|半導體|稀土|AI|科技|chip|semiconductor", ["晶片", "半導體", "ai", "chip", "semiconductor", "tech"]),
-    (r"中美|美中|貿易|休戰|關稅|人民幣|CNH|特朗普|川普|China|tariff|truce", ["美中", "中美", "貿易", "休兵", "關稅", "中國", "川普", "china", "trade", "tariff"]),
-    (r"美債|聯儲局|FOMC|美元|DXY|Warsh|Fed|Treasury|債息", ["聯準會", "聯儲", "美元", "美債", "利率", "fed", "fomc", "treasury", "dollar", "rates"]),
-    (r"原油|油價|EIA|WTI|Brent|OPEC", ["原油", "油價", "oil", "crude", "wti", "opec"]),
-    (r"黃金|金價|XAU|Gold", ["黃金", "金價", "gold", "bullion"]),
-    (r"歐元|歐央行|ECB|EUR", ["歐元", "歐洲央行", "ecb", "euro"]),
-    (r"英鎊|英倫銀行|GBP|BoE", ["英鎊", "英國", "boe", "pound", "gbp"]),
+    (r"東京|日圓|日銀|日本央行|財務省|干預|植田|JPY|BoJ|Ueda|Tokyo|MOF|Kanda", ["日銀", "日圓", "日本", "東京", "植田", "財務省", "干預", "boj", "yen", "jpy", "tokyo", "ueda", "mof"]),
+    (r"伊朗|中東|霍爾木茲|阿曼灣|海灣|紅海|胡塞|油輪|油價|原油|WTI|Brent|OPEC|Iran|Hormuz|Oman|Tanker|Oil|Crude", ["伊朗", "中東", "霍爾木茲", "阿曼灣", "油輪", "油價", "原油", "wti", "oil", "crude", "tanker", "hormuz", "iran", "opec"]),
+    (r"美債|聯儲局|美聯儲|FOMC|美元|DXY|Warsh|Powell|Fed|Treasury|債息|加息|降息|會議紀要", ["聯準會", "聯儲", "美聯儲", "美元", "美債", "利率", "加息", "fed", "fomc", "treasury", "dollar", "rates", "warsh", "powell"]),
+    (r"中美|美中|貿易|休戰|關稅|人民幣|離岸人民幣|人行|央行|CNH|RMB|PBOC|國務院|PMI|China|tariff|truce", ["美中", "中美", "貿易", "關稅", "中國", "人民幣", "人行", "pmi", "china", "trade", "tariff", "cnh", "rmb", "pboc"]),
+    (r"黃金|金價|金庫|XAU|Gold|Bullion", ["黃金", "金價", "gold", "bullion", "xau"]),
+    (r"歐元|歐央行|拉加德|ECB|EUR|Euro|Lagarde", ["歐元", "歐洲央行", "ecb", "euro", "lagarde"]),
+    (r"英鎊|英倫銀行|BoE|GBP|Pound|Bailey", ["英鎊", "英國", "boe", "pound", "gbp"]),
 ]
 
 def sanitize(obj):
@@ -63,14 +66,14 @@ def match_live_news_photo(item_text, news_list, used_urls):
         return None, None
     for n in (news_list or []):
         iu = (n.get("image_url") or "").strip()
-        if not iu or iu in used_urls or BAD_IMG.search(iu):
+        if not iu or iu in used_urls or BAD_IMG.search(iu) or "investing.com" in iu or "forexlive.com" in iu:
             continue
         hay = (n.get("title", "") + " " + n.get("body", "")[:300] + " " + " ".join(n.get("tags", []))).lower()
         sc = sum(2 if t in n.get("title", "").lower() else 1 for t in expanded_terms if t in hay)
-        if n.get("src") in ("CnYes", "CNBC", "ING"):
+        if n.get("src") in ("CnYes", "CNBC", "ActionFX", "FXStreetHK", "ING"):
             sc += 1
-        if sc > best_sc and sc >= 3:
-            best_sc, best_u, best_src = sc, iu, f"{n.get('src')} 新聞實景配圖"
+        if sc > best_sc and sc >= 2:
+            best_sc, best_u, best_src = sc, iu, f"{n.get('src')} 即時新聞實景"
     return best_u, best_src
 
 def resolve_wiki_photo(query):
@@ -133,14 +136,14 @@ def fetch_and_compress_b64(url, target_w=540, target_h=220, quality=76):
     except Exception:
         return None
 
-def embed_item_photo(item, news_list, used_urls, target_w, target_h):
+def embed_item_photo(item, news_list, used_urls, target_w, target_h, force=False):
     if not isinstance(item, dict):
         return False
-    if item.get("photo_data_uri", "").startswith("data:image/"):
+    if not force and item.get("photo_data_uri", "").startswith("data:image/") and not item.get("photo_url"):
         return True
     candidates = []
     pu = (item.get("photo_url") or "").strip()
-    if pu and not BAD_IMG.search(pu) and pu not in used_urls:
+    if pu and not BAD_IMG.search(pu) and "investing.com" not in pu and pu not in used_urls:
         candidates.append((pu, item.get("photo_credit") or "即時新聞實景配圖"))
     item_text = " ".join(str(item.get(k, "")) for k in ("ccy", "event", "impact", "title", "meta"))
     mu, mcredit = match_live_news_photo(item_text, news_list, used_urls)
@@ -158,23 +161,23 @@ def embed_item_photo(item, news_list, used_urls, target_w, target_h):
         if uri:
             used_urls.add(u)
             item["photo_data_uri"] = uri
-            if not item.get("photo_credit"):
+            if not item.get("photo_credit") or item.get("photo_credit") == "新聞資料圖片":
                 item["photo_credit"] = credit
             return True
     return False
 
-def embed_all_photos(analysis, market):
+def embed_all_photos(analysis, market, force=False):
     count = 0
     used_urls = set()
     news_list = market.get("news") or []
     for cat in (analysis.get("cover", {}).get("live_catalysts") or []):
-        if embed_item_photo(cat, news_list, used_urls, target_w=480, target_h=270):
+        if embed_item_photo(cat, news_list, used_urls, target_w=480, target_h=270, force=force):
             count += 1
     for ev in (analysis.get("hot_topics", {}).get("events") or []):
-        if embed_item_photo(ev, news_list, used_urls, target_w=720, target_h=400):
+        if embed_item_photo(ev, news_list, used_urls, target_w=720, target_h=400, force=force):
             count += 1
     for ev in (analysis.get("geopolitics", {}).get("events") or []):
-        if embed_item_photo(ev, news_list, used_urls, target_w=560, target_h=350):
+        if embed_item_photo(ev, news_list, used_urls, target_w=560, target_h=350, force=force):
             count += 1
     return count
 
@@ -185,6 +188,7 @@ def main():
     ap.add_argument("--template", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--banner", default="")
+    ap.add_argument("--force-refresh-photos", action="store_true", help="Force re-fetching photos")
     args = ap.parse_args()
 
     with open(args.market, encoding="utf-8") as f:
@@ -328,7 +332,13 @@ def main():
                     f"STRATEGY_RATIONALE_ERROR: {ak}.dual_strategy.{role}.badge must state clear LONG/SHORT direction (e.g. 'LONG DXY' / 'SHORT EUR/USD'), got: '{bdg}'"
                 )
 
-    photo_cnt = embed_all_photos(analysis, market)
+    photo_cnt = embed_all_photos(analysis, market, force=args.force_refresh_photos)
+    if photo_cnt > 0:
+        try:
+            with open(args.analysis, "w", encoding="utf-8") as af:
+                json.dump(analysis, af, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
 
     mk_json = json.dumps(market, ensure_ascii=False).replace("</", "<\\/")
     an_json = json.dumps(analysis, ensure_ascii=False).replace("</", "<\\/")

@@ -990,7 +990,7 @@ def build_docx(market, analysis, out_path):
         ))
     add_styled_table(
         doc,
-        ["央行", "現行利率", "近期立場", "最新通脹與經濟脈絡", "市場定價與前瞻", "渣打 CIO 觀點與匯率含義"],
+        ["央行", "現行利率", "近期立場", "最新通脹與經濟脈絡", "市場定價與前瞻（期貨與 OIS 基準）", "渣打 CIO 觀點與匯率含義"],
         cb_rows,
         col_widths=[0.95, 0.72, 0.85, 1.48, 1.45, 1.45],
         right_cols=(1,),

@@ -58,9 +58,9 @@ def main():
     ap.add_argument("--sync-code-dir", default="", help="Optional skill dir to sync scripts/assets/SKILL.md")
     args = ap.parse_args()
 
-    # Refresh gh status and ensure system credential helper is active
+    # Ensure gh is authenticated and git credential helper is properly registered
     run(["gh", "auth", "status"], check=False)
-    run(["git", "config", "--global", "--unset-all", "credential.https://github.com.helper"], check=False)
+    run(["gh", "auth", "setup-git"], check=False)
 
     owner, name = args.repo.split("/", 1)
     pages_base = f"https://{owner}.github.io/{name}/"
@@ -146,7 +146,7 @@ SC Private Bank Heritage Interactive Morning FX Briefing for Hong Kong Relations
                 r_push2 = run(["git", "push", "origin", "main"], cwd=repo_dir, check=False)
                 if r_push2.returncode != 0:
                     err_msg = r_push2.stderr.strip() or r_push2.stdout.strip()
-                    print(f"WARNING: git push failed ({err_msg}). Proceeding with local commit and Pages URL.")
+                    raise RuntimeError(f"FATAL: git push to {args.repo} failed: {err_msg}")
 
     pages_url = ensure_pages_enabled(args.repo)
     if not pages_url.endswith("/"):

@@ -399,7 +399,7 @@ def pick_and_prepare_hero_photo(market, analysis, date_ymd):
     candidates = []
     for idx, n in enumerate(market.get("news") or []):
         u = str(n.get("image_url") or "").strip()
-        if not u or not u.startswith("http"):
+        if not u or not u.startswith("http") or "investing.com" in u or "forexlive.com" in u:
             continue
         tags = [str(t).upper() for t in (n.get("tags") or [])]
         src = str(n.get("src") or "")
@@ -410,37 +410,42 @@ def pick_and_prepare_hero_photo(market, analysis, date_ymd):
             score += 6
         if any(t in tags for t in ("USD", "JPY", "EUR", "GBP", "AUD", "NZD", "CAD", "CHF", "SGD", "CNH")):
             score += 4
-        if src in ("InvHK_FX", "InvEN_FX", "CNBC", "CnYes", "InvHK_Econ", "InvEN_Econ"):
-            score += 3
-        if src in ("InvHK_FX", "InvHK_Econ", "CnYes"):
-            score += 2
-        if "_L." in u or "/l/" in u:
+        if src in ("CNBC", "CnYes", "ActionFX", "FXStreetHK", "ING"):
+            score += 5
+        if "_L." in u or "/l/" in u or ".jpeg" in u:
             score += 2
         if "GOLD" in tags or "OIL" in tags:
             score += 2
         candidates.append((score, -idx, u, strip_md(n.get("title", "")), src))
+
+    # Add fallback candidates from live catalysts or verified high-res news
+    for cat in (cov.get("live_catalysts") or []):
+        pu = str(cat.get("photo_url") or "").strip()
+        if pu and pu.startswith("http") and "investing.com" not in pu and "forexlive.com" not in pu:
+            candidates.append((8, -999, pu, strip_md(cat.get("event", "")), str(cat.get("photo_credit", "即時外匯焦點"))))
+
+    # Add permanent fallback photo candidate
+    candidates.append((1, -9999, "https://image.cnbcfm.com/api/v1/image/108567671-1796847003198-gettyimages-2308477161-AFP_E2239B4.jpeg?v=1796847026&w=1920&h=1080", "美聯儲官員與利率政策記者會", "CNBC / AFP"))
 
     candidates.sort(reverse=True)
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
 
-    for _, _, url, title, src in candidates[:10]:
+    for _, _, url, title, src in candidates:
         try:
             hdrs = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36"}
-            if "investing.com" in url:
-                hdrs["Referer"] = "https://hk.investing.com/"
             req = urllib.request.Request(url, headers=hdrs)
             with urllib.request.urlopen(req, timeout=8, context=ctx) as r:
                 raw = r.read()
-            if len(raw) < 6000:
+            if len(raw) < 5000:
                 continue
             fname = f"fx_focus_{date_ymd}.jpg"
             out_path = os.path.join(tempfile.gettempdir(), fname)
             if Image is not None:
                 im = Image.open(BytesIO(raw)).convert("RGB")
                 w, h = im.size
-                if w < 360 or h < 180:
+                if w < 300 or h < 150:
                     continue
                 max_w = 700
                 if w > max_w:
