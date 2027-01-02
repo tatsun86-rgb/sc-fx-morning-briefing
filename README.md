@@ -3,7 +3,7 @@
 SC Private Bank Heritage Interactive Morning FX Briefing for Hong Kong Relationship Managers (RM), updated automatically every morning (Mon–Sun 07:05 HKT).
 
 - **Live Morning Briefing (Fixed URL)**: https://tatsun86-rgb.github.io/sc-fx-morning-briefing/
-- **Latest Archived Edition (20270101)**: https://tatsun86-rgb.github.io/sc-fx-morning-briefing/archive/20270101.html
+- **Latest Archived Edition (20270102)**: https://tatsun86-rgb.github.io/sc-fx-morning-briefing/archive/20270102.html
 
 ---
 
