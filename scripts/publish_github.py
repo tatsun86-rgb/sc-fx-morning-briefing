@@ -83,9 +83,14 @@ def build_qc_data(summary_path, analysis_path, date_str):
         ("WTI", "WTI", "COMMODITY"),
     ]
 
+    def get_market_obj(k):
+        if k == "DXY": return summary.get("anchors", {}).get("DXY", {})
+        if k in ("Gold", "WTI"): return summary.get("commodities", {}).get(k, {})
+        return summary.get("fx", {}).get(k, {})
+
     rates_qc = {}
     for ak, pair_name, qtype in key_mapping:
-        a_data = assets_raw.get(ak, {})
+        a_data = get_market_obj(ak)
         tg_data = sc_targets.get(ak, {})
         is_ind = (qtype == "INDIRECT")
         rates_qc[ak] = {
