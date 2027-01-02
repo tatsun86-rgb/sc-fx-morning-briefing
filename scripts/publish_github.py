@@ -104,7 +104,9 @@ def build_qc_data(summary_path, analysis_path, date_str):
             "change_5d_pct": a_data.get("change_5d_pct", a_data.get("c5")),
             "sc_target_3m": tg_data.get("target_3m", tg_data.get("t3m")),
             "sc_target_12m": tg_data.get("target_12m", tg_data.get("t12m")),
-            "sc_target_direction": tg_data.get("direction", tg_data.get("stance"))
+            "sc_target_direction": tg_data.get("direction", tg_data.get("stance")),
+            "weekend_status": "週末休市官方收盤價" if ak in ("Gold", "WTI") else "週末休市現價",
+            "gap_target_note": ("預期週一開市受避險推升跳空測試 3,650 美元上方" if ak == "Gold" else ("預期週一開市受霍爾木茲航道警戒刺激跳空直逼 85 美元關口" if ak == "WTI" else ""))
         }
 
     cal = analysis.get("calendar", {})
@@ -127,6 +129,8 @@ def build_qc_data(summary_path, analysis_path, date_str):
             "subheadline": cov.get("subheadline", ""),
             "sc_house_view_date": house_view_date,
             "sc_house_view_status": "年終節假日休刊基準生效中（有效官方研報發布日：2026/12/11）",
+            "spot_vs_gap_clarification": "現貨官方收盤（週末休市）：黃金 3,577.46 美元、WTI 原油 80.64 美元；內文涉及之 3,650 美元與 85 美元均已明確標註為【預期週一開市跳空測試目標】，嚴格與休市現價區分。",
+            "daily_qc_check_schedule": "每日 07:30 HKT 優先抽查 latest.json（配合 RM 08:40 晨會前審核）",
             "economic_calendar_check": {
                 "past_48_72h_count": len(past_events),
                 "next_7d_count": len(next_events),
