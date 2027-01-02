@@ -116,16 +116,34 @@
       background: var(--warning-bg); border: 1px solid #ecd69d; border-radius: var(--rounded);
       overflow: hidden; display: flex; flex-direction: column;
     }
-    .live-card-img-wrap { position: relative; width: 100%; height: 94px; background: #e6e2d6; overflow: hidden; }
-    .live-card-img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; display: block; }
+    .live-card-img-wrap {
+      position: relative; width: 100%; aspect-ratio: 16 / 9; background: #092f3b; overflow: hidden;
+      border-bottom: 2px solid var(--gold-accent);
+    }
+    .live-card-img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; display: block; }
     .live-card-img-overlay {
-      position: absolute; inset: 0; padding: 5px 7px;
-      background: linear-gradient(180deg, rgba(23,24,26,0.48) 0%, rgba(23,24,26,0.08) 55%, rgba(23,24,26,0.52) 100%);
-      display: flex; align-items: flex-start; justify-content: space-between; gap: 4px;
+      position: absolute; inset: 0; padding: 7px 9px;
+      background: linear-gradient(180deg, rgba(9,47,59,0.2) 0%, rgba(9,47,59,0.52) 42%, rgba(9,47,59,0.95) 100%);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .live-card-overlay-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    }
+    .live-card-overlay-bottom {
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .live-card-overlay-title {
+      font-size: 0.88rem; font-weight: 700; color: #ffffff; line-height: 1.32;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.85);
+    }
+    .live-card-overlay-sub {
+      font-size: 0.72rem; color: #f3d796; font-weight: 600; line-height: 1.25;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.85);
     }
     .live-card-credit {
-      position: absolute; right: 5px; bottom: 3px; font-family: var(--font-label);
-      font-size: 0.57rem; color: rgba(255,255,255,0.9); text-shadow: 0 1px 2px rgba(0,0,0,0.65);
+      align-self: flex-end; font-family: var(--font-label);
+      font-size: 0.54rem; color: rgba(255,255,255,0.78); text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+      margin-top: 1px;
     }
     .live-card-body { padding: 7px 9px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
     .live-card-top { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
@@ -397,10 +415,29 @@
     }
     .geo-facts-col.crimson { border-left-color: var(--error); }
     .geo-photo-wrap {
-      position: relative; margin: -10px -12px 9px -12px; height: 154px; overflow: hidden;
-      background: #e6e2d6; border-bottom: 1px solid var(--outline-variant);
+      position: relative; margin: -10px -12px 9px -12px; aspect-ratio: 16 / 9; height: auto; overflow: hidden;
+      background: #092f3b; border-bottom: 2px solid var(--gold-accent);
     }
-    .geo-photo { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; display: block; }
+    .geo-photo { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; display: block; }
+    .geo-photo-overlay {
+      position: absolute; inset: 0; padding: 8px 10px;
+      background: linear-gradient(180deg, rgba(9,47,59,0.18) 0%, rgba(9,47,59,0.52) 45%, rgba(9,47,59,0.96) 100%);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .geo-overlay-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    }
+    .geo-overlay-bottom {
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .geo-overlay-title {
+      font-size: 0.92rem; font-weight: 700; color: #ffffff; line-height: 1.32;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.85);
+    }
+    .geo-overlay-sub {
+      font-size: 0.74rem; color: #f3d796; font-weight: 600;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+    }
     .geo-photo-cap {
       position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 8px;
       background: linear-gradient(180deg, rgba(23,24,26,0) 0%, rgba(23,24,26,0.75) 100%);
@@ -453,18 +490,34 @@
       display: flex; flex-direction: column; gap: 8px; justify-content: space-between;
     }
     .hot-topic-photo-box {
-      position: relative; border-radius: var(--rounded); overflow: hidden;
-      background: #e6e2d6; border: 1px solid var(--outline-variant); height: 130px;
-      display: flex; flex-direction: column; justify-content: flex-end;
+      position: relative; border-radius: 8px; overflow: hidden;
+      background: #092f3b; border: 1px solid rgba(196, 154, 69, 0.45);
+      aspect-ratio: 16 / 9; width: 100%; height: auto;
+      display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: 0 4px 16px rgba(11, 59, 73, 0.12);
     }
     .hot-topic-img {
       position: absolute; top: 0; left: 0; width: 100%; height: 100%;
       object-fit: cover; object-position: center 25%; display: block;
     }
     .hot-topic-photo-overlay {
-      position: relative; z-index: 2; padding: 4px 8px;
-      background: linear-gradient(180deg, rgba(11,59,73,0) 0%, rgba(11,59,73,0.88) 100%);
-      color: #ffffff;
+      position: relative; z-index: 2; height: 100%; padding: 8px 12px;
+      background: linear-gradient(180deg, rgba(9,47,59,0.18) 0%, rgba(9,47,59,0.52) 45%, rgba(9,47,59,0.96) 100%);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .hot-topic-overlay-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .hot-topic-overlay-bottom {
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .hot-topic-overlay-title {
+      font-size: 1.05rem; font-weight: 700; color: #ffffff; line-height: 1.35;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.85);
+    }
+    .hot-topic-overlay-sub {
+      font-size: 0.78rem; color: #f3d796; font-weight: 600;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.85);
     }
     .hot-topic-photo-caption {
       font-family: var(--font-label); font-size: 0.62rem; color: #e6e2d6; line-height: 1.2;
@@ -1114,23 +1167,27 @@
                   <div class="live-card-img-wrap">
                     <img class="live-card-img" src="${it.photo_data_uri}" alt="${esc(it.ccy || "市場實景")}">
                     <div class="live-card-img-overlay">
-                      <span class="delta-pill delta-neg">${esc(it.tag || "即時消息")}</span>
-                      <span class="delta-pill delta-info">${esc(it.ccy || "FX")}</span>
+                      <div class="live-card-overlay-top">
+                        <span class="delta-pill delta-neg" style="font-weight:700;">${esc(it.tag || "即時焦點")}</span>
+                        <span class="delta-pill delta-info" style="font-weight:700;">${esc(it.ccy || "FX")}</span>
+                      </div>
+                      <div class="live-card-overlay-bottom">
+                        <div class="live-card-overlay-title">${esc(stripMd(it.event))}</div>
+                        <div class="live-card-overlay-sub">→ 傳導：${fmtRich(it.impact)}</div>
+                        ${it.photo_credit ? `<span class="live-card-credit">${esc(it.photo_credit)}</span>` : ""}
+                      </div>
                     </div>
-                    ${it.photo_credit ? `<span class="live-card-credit">${esc(it.photo_credit)}</span>` : ""}
                   </div>
                 ` : `
-                  <div class="live-card-body" style="padding-bottom:0;">
+                  <div class="live-card-body">
                     <div class="live-card-top">
                       <span class="delta-pill delta-neg">${esc(it.tag || "即時消息")}</span>
                       <span class="delta-pill delta-info">${esc(it.ccy || "FX")}</span>
                     </div>
+                    <div class="live-card-ev">${esc(stripMd(it.event))}</div>
+                    <div class="live-card-imp"><strong>→ 即時影響：</strong>${fmtRich(it.impact)}</div>
                   </div>
                 `}
-                <div class="live-card-body">
-                  <div class="live-card-ev">${esc(stripMd(it.event))}</div>
-                  <div class="live-card-imp"><strong>→ 即時影響：</strong>${fmtRich(it.impact)}</div>
-                </div>
               </div>
             `).join("")}
           </div>
@@ -1395,11 +1452,17 @@
           </div>
         </div>
 
-        <div class="tv-legend">
-          <span style="color:#d81b60;">●20天線:${fmt(md.sma20)}</span>
-          <span style="color:#1f4e5f;">●50天線:${fmt(md.sma50)}</span>
-          <span style="color:#d99000;">●100天線:${fmt(md.sma100)}</span>
-          <span style="color:#6d28d9;">●RSI:${md.rsi ?? "--"}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;margin-bottom:4px;flex-wrap:wrap;gap:6px;">
+          <div class="tv-legend" style="margin:0;">
+            <span style="color:#d81b60;font-weight:600;">●20天線:${fmt(md.sma20)}</span>
+            <span style="color:#1f4e5f;font-weight:600;">●50天線:${fmt(md.sma50)}</span>
+            <span style="color:#d99000;font-weight:600;">●100天線:${fmt(md.sma100)}</span>
+            <span style="color:#c49a45;font-weight:700;">●渣打3M:${scTg.t3m||scTg.target_3m||'--'}</span>
+            <span style="color:#0e4656;font-weight:700;">●渣打12M:${scTg.t12m||scTg.target_12m||'--'}</span>
+          </div>
+          <button type="button" class="btn" style="background:#092f3b;color:#f3d796;border:1px solid #c49a45;font-size:0.73rem;padding:3px 9px;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;" onclick="exportCleanChartCard('${a.key}')" title="導出高清晰度圖表卡片（含渣打目標價與阻力支撐標註），可直接發給客戶">
+            📸 導出客戶圖表卡 (PNG)
+          </button>
         </div>
 
         <div class="canvas-wrap">
@@ -1498,13 +1561,23 @@
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
       const W = Math.max(300, rect.width || 420);
-      const H = onePageActive ? 226 : 204;
+      const H = onePageActive ? 232 : 212;
       canvas.style.height = H + "px";
       canvas.width = W * dpr; canvas.height = H * dpr;
       const ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr);
 
+      const scTg = ((((MARKET.sc_house_view||{}).targets||{}).items||{})[a.key]) || {};
+      const parseNum = v => {
+        if (v == null) return null;
+        const s = String(v).replace(/USD|\$|,/g, "").trim();
+        const n = parseFloat(s);
+        return isNaN(n) ? null : n;
+      };
+      const t3m = parseNum(scTg.t3m || scTg.target_3m);
+      const t12m = parseNum(scTg.t12m || scTg.target_12m);
+
       const dec = md.dec != null ? md.dec : 2;
-      const padL = 6, padR = 54, padT = 5, padB = 15;
+      const padL = 6, padR = 56, padT = 5, padB = 15;
       const plotW = W - padL - padR, usableH = H - padT - padB - 8;
       const p1T = padT, p1H = Math.round(usableH * 0.72);
       const p2T = p1T + p1H + 8, p2H = usableH - p1H;
@@ -1518,21 +1591,59 @@
           if (ch.l[i] < pMin) pMin = ch.l[i]; if (ch.h[i] > pMax) pMax = ch.h[i];
           for (const arr of [ch.s20, ch.s50, ch.s100]) if (arr[i] != null) { if (arr[i] < pMin) pMin = arr[i]; if (arr[i] > pMax) pMax = arr[i]; }
         }
-        const pad = (pMax - pMin) * 0.06 || 1; pMin -= pad; pMax += pad;
+        if (md.high20 != null && md.high20 > pMax) pMax = md.high20;
+        if (md.low20 != null && md.low20 < pMin) pMin = md.low20;
+        const span = pMax - pMin;
+        for (const tv of [t3m, t12m]) {
+          if (tv != null && tv >= pMin - span * 0.25 && tv <= pMax + span * 0.25) {
+            if (tv < pMin) pMin = tv;
+            if (tv > pMax) pMax = tv;
+          }
+        }
+        const pad = (pMax - pMin) * 0.08 || 1; pMin -= pad; pMax += pad;
         const yP = v => p1T + (pMax - v) / (pMax - pMin) * p1H;
 
-        ctx.strokeStyle = "#ece9e1"; ctx.lineWidth = 1; ctx.fillStyle = "#56585c"; ctx.font = "500 9px monospace"; ctx.textAlign = "left";
+        // Grid lines
+        ctx.strokeStyle = "#ece9e1"; ctx.lineWidth = 1; ctx.fillStyle = "#56585c"; ctx.font = "500 8.8px monospace"; ctx.textAlign = "left";
         for (let g = 0; g <= 3; g++) {
           const val = pMin + (pMax - pMin) * (g / 3), y = yP(val);
           ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
           ctx.fillText(val.toFixed(dec), W - padR + 3, y + 3);
         }
-        for (const [lv, col] of [[md.high20, "#b42318"], [md.low20, "#2b6e52"]]) {
-          if (lv != null) {
-            const y = yP(lv); ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = col; ctx.globalAlpha = 0.55;
+
+        // Resistance & Support lines (20D High & Low)
+        for (const [lv, col, lbl] of [[md.high20, "#b42318", "20D高 (阻力)"], [md.low20, "#2b6e52", "20D低 (支撐)"]]) {
+          if (lv != null && lv >= pMin && lv <= pMax) {
+            const y = yP(lv); ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = col; ctx.globalAlpha = 0.65; ctx.lineWidth = 1.2;
             ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke(); ctx.restore();
+            ctx.fillStyle = col; ctx.font = "600 7.8px sans-serif";
+            ctx.fillText(lbl + ": " + lv.toFixed(dec), padL + 4, y - 2);
           }
         }
+
+        // SC 3M Target Line in SC Gold #c49a45
+        if (t3m != null && t3m >= pMin && t3m <= pMax) {
+          const y3 = yP(t3m);
+          ctx.save(); ctx.setLineDash([5, 3]); ctx.strokeStyle = "#c49a45"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(padL, y3); ctx.lineTo(W - padR, y3); ctx.stroke(); ctx.restore();
+          ctx.fillStyle = "#c49a45"; ctx.fillRect(W - padR + 1, y3 - 7, padR - 2, 14);
+          ctx.fillStyle = "#092f3b"; ctx.font = "700 8.2px monospace"; ctx.fillText("3M " + t3m.toFixed(dec), W - padR + 3, y3 + 3.5);
+        }
+
+        // SC 12M Target Line in SC Navy/Teal #0e4656
+        if (t12m != null && t12m >= pMin && t12m <= pMax) {
+          const y12 = yP(t12m);
+          ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#0e4656"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(padL, y12); ctx.lineTo(W - padR, y12); ctx.stroke(); ctx.restore();
+          ctx.fillStyle = "#0e4656"; ctx.fillRect(W - padR + 1, y12 - 7, padR - 2, 14);
+          ctx.fillStyle = "#ffffff"; ctx.font = "700 8.2px monospace"; ctx.fillText("12M " + t12m.toFixed(dec), W - padR + 3, y12 + 3.5);
+        }
+
+        // Watermark inside canvas
+        ctx.fillStyle = "rgba(11,59,73,0.08)"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "right";
+        ctx.fillText("Standard Chartered TS · 僅供內部與客戶參考", W - padR - 8, p1T + p1H - 8);
+
+        // Candlesticks
         const bw = Math.max(1.6, Math.min(5, plotW / N * 0.65));
         for (let i = 0; i < N; i++) {
           const x = xAt(i), o = ch.o[i], h = ch.h[i], l = ch.l[i], c = ch.c[i];
@@ -1541,6 +1652,8 @@
           ctx.beginPath(); ctx.moveTo(x, yP(h)); ctx.lineTo(x, yP(l)); ctx.stroke();
           ctx.fillRect(x - bw / 2, Math.min(yP(o), yP(c)), bw, Math.max(1.1, Math.abs(yP(c) - yP(o))));
         }
+
+        // Moving Average Lines
         const drawLine = (arr, col, yFn, lw=1.25) => {
           ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); let st = false;
           for (let i = 0; i < N; i++) {
@@ -1552,11 +1665,12 @@
         };
         drawLine(ch.s20, "#d81b60", yP, 1.15); drawLine(ch.s50, "#1f4e5f", yP, 1.35); drawLine(ch.s100, "#d99000", yP, 1.35);
 
+        // Last spot close badge
         const lastC = ch.c[N - 1], yLast = yP(lastC), sCol = (md.c1 || 0) >= 0 ? "#2b6e52" : "#b42318";
         ctx.save(); ctx.setLineDash([2, 2]); ctx.strokeStyle = sCol; ctx.globalAlpha = 0.5;
         ctx.beginPath(); ctx.moveTo(padL, yLast); ctx.lineTo(W - padR, yLast); ctx.stroke(); ctx.restore();
         ctx.fillStyle = sCol; ctx.fillRect(W - padR + 1, yLast - 7, padR - 2, 14);
-        ctx.fillStyle = "#ffffff"; ctx.font = "600 8.8px monospace"; ctx.fillText(lastC.toFixed(dec), W - padR + 3, yLast + 3);
+        ctx.fillStyle = "#ffffff"; ctx.font = "700 8.5px monospace"; ctx.fillText(lastC.toFixed(dec), W - padR + 3, yLast + 3.5);
 
         /* Panel 2: RSI(14) */
         const yR = v => p2T + (100 - v) / 100 * p2H;
@@ -1596,6 +1710,64 @@
           <div style="color:#6d28d9;">RSI: ${ch.r[i]!=null?ch.r[i].toFixed(1):"--"}</div>`;
       };
       canvas.onmouseleave = () => { tip.style.display = "none"; render(null); };
+    }
+
+    /* Export Client-Ready Branded Chart Card (PNG) */
+    function exportCleanChartCard(key) {
+      const list = ANALYSIS.assets || [];
+      const a = list.find(x => x.key === key) || list[0];
+      const md = getAssetMarket(a.key) || {};
+      const scTg = ((((MARKET.sc_house_view||{}).targets||{}).items||{})[a.key]) || {};
+      const canvas = document.getElementById("tvAssetCanvas");
+      if (!canvas) return;
+
+      const cardW = 1200, cardH = 750;
+      const off = document.createElement("canvas");
+      off.width = cardW; off.height = cardH;
+      const c = off.getContext("2d");
+
+      c.fillStyle = "#faf9f5"; c.fillRect(0, 0, cardW, cardH);
+
+      c.fillStyle = "#092f3b"; c.fillRect(0, 0, cardW, 85);
+      c.fillStyle = "#c49a45"; c.fillRect(0, 85, cardW, 4);
+
+      c.fillStyle = "#ffffff"; c.font = "bold 26px 'Noto Serif HK', serif";
+      c.fillText(`Standard Chartered TS · ${a.title}`, 32, 45);
+      c.fillStyle = "#f3d796"; c.font = "bold 17px monospace";
+      const spotText = md.spot != null ? (a.key==="Gold"||a.key==="WTI" ? "USD " + md.spot.toFixed(md.dec) : md.spot.toFixed(md.dec)) : "--";
+      const d1Text = (md.c1 != null ? (md.c1 >= 0 ? "+" : "") + md.c1 + "%" : "--");
+      c.fillText(`現價: ${spotText} (${d1Text} 24h) | 數據基準: ${MARKET.data_cutoff_hkt || MARKET.timestamp_hkt}`, 32, 73);
+
+      c.fillStyle = "#e2edf0"; c.font = "14px sans-serif"; c.textAlign = "right";
+      c.fillText("僅限內部與客戶參考 Strictly for internal use only", cardW - 32, 52);
+      c.textAlign = "left";
+
+      c.drawImage(canvas, 30, 105, cardW - 60, 460);
+
+      c.fillStyle = "#ffffff"; c.strokeStyle = "#c49a45"; c.lineWidth = 1.5;
+      c.beginPath();
+      if (c.roundRect) c.roundRect(30, 580, cardW - 60, 140, 8);
+      else c.rect(30, 580, cardW - 60, 140);
+      c.fill(); c.stroke();
+
+      c.fillStyle = "#092f3b"; c.font = "bold 18px sans-serif";
+      c.fillText(`🏛️ 渣打 CIO 官方展望：3M 目標 ${scTg.t3m || scTg.target_3m || '--'} ｜ 12M 目標 ${scTg.t12m || scTg.target_12m || '--'}`, 50, 615);
+
+      c.fillStyle = "#365763"; c.font = "15px sans-serif";
+      const stText = (a.sc_view_label || "").replace(/\*\*/g, "");
+      c.fillText(`核心策略立場：${stText}`, 50, 646);
+
+      const resText = md.high20 != null ? md.high20.toFixed(md.dec) : "--";
+      const supText = md.low20 != null ? md.low20.toFixed(md.dec) : "--";
+      c.fillStyle = "#b42318"; c.font = "600 15px sans-serif";
+      c.fillText(`阻力位 (20D高): ${resText}`, 50, 680);
+      c.fillStyle = "#2b6e52";
+      c.fillText(`支撐位 (20D低): ${supText}`, 320, 680);
+
+      const aLink = document.createElement("a");
+      aLink.download = `SC_TS_${a.key}_ChartCard_${Date.now()}.png`;
+      aLink.href = off.toDataURL("image/png");
+      aLink.click();
     }
 
     function setCbFilter(f) { cbFilter = f; ["all","hawk","hold"].forEach(k => document.getElementById("cb-"+k).setAttribute("aria-pressed", String(k===f))); renderCentralBanks(); }
@@ -1640,7 +1812,15 @@
                     ${ev.photo_data_uri ? `
                       <img class="hot-topic-img" src="${ev.photo_data_uri}" alt="${esc(stripMd(ev.title))}">
                       <div class="hot-topic-photo-overlay">
-                        <div class="hot-topic-photo-caption">📷 ${esc(ev.photo_credit || "新聞現場實景配圖")}</div>
+                        <div class="hot-topic-overlay-top">
+                          <span class="delta-pill delta-neg" style="font-weight:700;">${esc(ev.pill || "BREAKING")}</span>
+                          <span class="delta-pill delta-warn" style="font-weight:700;">${esc(ev.status_badge || "突發事件")}</span>
+                        </div>
+                        <div class="hot-topic-overlay-bottom">
+                          <div class="hot-topic-overlay-title">${esc(stripMd(ev.title))}</div>
+                          <div class="hot-topic-overlay-sub">🚨 霍爾木茲警戒 ｜ 原油週五收 80.64 美元、預期週一開市跳空測試 85 美元</div>
+                          <div class="hot-topic-photo-caption" style="font-size:0.55rem;color:rgba(255,255,255,0.75);text-align:right;">📷 ${esc(ev.photo_credit || "官方新聞實景配圖")}</div>
+                        </div>
                       </div>
                     ` : `
                       <div style="padding:20px;text-align:center;color:var(--on-surface-variant);font-size:0.8rem;">
@@ -1751,7 +1931,16 @@
                   ${ev.photo_data_uri ? `
                     <div class="geo-photo-wrap">
                       <img class="geo-photo" src="${ev.photo_data_uri}" alt="${esc(stripMd(ev.title))}">
-                      <div class="geo-photo-cap">📷 ${esc(ev.photo_credit || "實景新聞配圖")}</div>
+                      <div class="geo-photo-overlay">
+                        <div class="geo-overlay-top">
+                          <span class="delta-pill delta-neg" style="font-weight:700;">${esc(ev.pill || "GEOPOLITICS")}</span>
+                        </div>
+                        <div class="geo-overlay-bottom">
+                          <div class="geo-overlay-title">${esc(stripMd(ev.title))}</div>
+                          <div class="geo-overlay-sub">🏛️ 跨資產外匯傳導與地緣溢價分析</div>
+                          <div class="geo-photo-cap" style="font-size:0.55rem;color:rgba(255,255,255,0.75);text-align:right;">📷 ${esc(ev.photo_credit || "官方新聞實景配圖")}</div>
+                        </div>
+                      </div>
                     </div>
                   ` : ""}
                   <div class="geo-facts-title">核心事件脈絡與關鍵變量</div>
