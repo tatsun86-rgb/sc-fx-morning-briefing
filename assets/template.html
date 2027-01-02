@@ -1043,7 +1043,7 @@
           <a class="nav-link featured" href="#sec-hot-topics" style="background:#0b3b49;color:#e6c374;border-color:#e6c374;">03 焦點事件與傳導</a>
           <a class="nav-link" href="#sec-central-banks">04 央行矩陣</a>
           <a class="nav-link" href="#sec-calendar">05 HKT日曆</a>
-          <a class="nav-action" id="btn-view-json" href="./latest.json" target="_blank" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px;">📦 檢視 QC 數據 JSON</a>
+          <a class="nav-action" id="btn-view-json" href="./latest.json" onclick="this.href='./latest.json?t='+Date.now()" target="_blank" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px;">📦 檢視 QC 數據 JSON</a>
           <button type="button" class="nav-action" id="btn-copy-summary" onclick="copyMorningSummary()">📋 複製 30 秒晨會摘要</button>
           <button type="button" class="nav-action" onclick="window.print()">🖨️ 列印 / 存 PDF</button>
           <select id="archive-select" class="nav-action" aria-label="過往每日簡報存檔" style="display:none;cursor:pointer;" onchange="if(this.value)window.location.href=this.value;"></select>
