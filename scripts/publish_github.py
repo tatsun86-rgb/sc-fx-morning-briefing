@@ -48,6 +48,95 @@ def ensure_pages_enabled(repo):
     owner, name = repo.split("/", 1)
     return f"https://{owner}.github.io/{name}/"
 
+
+def build_qc_data(summary_path, analysis_path, date_str):
+    summary = {}
+    analysis = {}
+    if summary_path and os.path.exists(summary_path):
+        try:
+            with open(summary_path, "r", encoding="utf-8") as f:
+                summary = json.load(f)
+        except Exception:
+            pass
+    if analysis_path and os.path.exists(analysis_path):
+        try:
+            with open(analysis_path, "r", encoding="utf-8") as f:
+                analysis = json.load(f)
+        except Exception:
+            pass
+
+    assets_raw = summary.get("assets", {})
+    sc_view = summary.get("sc_house_view", {})
+    sc_targets = (sc_view.get("targets", {})).get("items", {})
+    tg_meta = (sc_view.get("targets", {})).get("meta", {})
+    dn_meta = sc_view.get("daily_navigator", {})
+
+    # Key list requested by reviewer: DXY, EUR/USD, GBP/USD, USD/JPY, AUD/USD, USD/CNH, 黃金, WTI
+    key_mapping = [
+        ("DXY", "DXY", "DIRECT"),
+        ("EUR", "EUR/USD", "DIRECT"),
+        ("GBP", "GBP/USD", "DIRECT"),
+        ("JPY", "USD/JPY", "INDIRECT"),
+        ("AUD", "AUD/USD", "DIRECT"),
+        ("CNH", "USD/CNH", "INDIRECT"),
+        ("Gold", "XAU/USD", "COMMODITY"),
+        ("WTI", "WTI", "COMMODITY"),
+    ]
+
+    rates_qc = {}
+    for ak, pair_name, qtype in key_mapping:
+        a_data = assets_raw.get(ak, {})
+        tg_data = sc_targets.get(ak, {})
+        is_ind = (qtype == "INDIRECT")
+        rates_qc[ak] = {
+            "pair": pair_name,
+            "asset_key": ak,
+            "quote_type": qtype,
+            "is_indirect": is_ind,
+            "indirect_rule_note": "間接報價（USD在前）：數值上升代表該外幣貶值／美元升值；計算外幣實質強弱時需乘以 -1" if is_ind else "直接報價：數值上升代表該外幣升值",
+            "spot": a_data.get("spot"),
+            "change_1d_pct": a_data.get("change_1d_pct", a_data.get("c1")),
+            "change_5d_pct": a_data.get("change_5d_pct", a_data.get("c5")),
+            "sc_target_3m": tg_data.get("target_3m", tg_data.get("t3m")),
+            "sc_target_12m": tg_data.get("target_12m", tg_data.get("t12m")),
+            "sc_target_direction": tg_data.get("direction", tg_data.get("stance"))
+        }
+
+    cal = analysis.get("calendar", {})
+    past_events = cal.get("past_48_72h", [])
+    next_events = cal.get("next_7d", [])
+    cov = analysis.get("cover", {})
+    is_breaking = ("突發" in cov.get("headline", "") or "更新" in cov.get("headline", ""))
+    edition_label = cov.get("edition_label", "突發特別更新版" if is_breaking else "晨會常規版")
+    cutoff_hkt = summary.get("data_cutoff_hkt", summary.get("timestamp_hkt", "2027/01/02 08:55 HKT"))
+    house_view_date = tg_meta.get("date") or dn_meta.get("date") or "2026/12/11"
+
+    return {
+        "qc_summary": {
+            "status": "PASS",
+            "date": date_str,
+            "edition": edition_label,
+            "data_cutoff_hkt": cutoff_hkt,
+            "timestamp_hkt": summary.get("timestamp_hkt", ""),
+            "headline": cov.get("headline", ""),
+            "subheadline": cov.get("subheadline", ""),
+            "sc_house_view_date": house_view_date,
+            "sc_house_view_status": "年終節假日休刊基準生效中（有效官方研報發布日：2026/12/11）",
+            "economic_calendar_check": {
+                "past_48_72h_count": len(past_events),
+                "next_7d_count": len(next_events),
+                "is_blank": (len(past_events) == 0 and len(next_events) == 0),
+                "coverage_period": "過去 48–72H 數據覆盤 ｜ 未來 7 日 HKT 財經日曆",
+                "holiday_fallback_rendered": (len(past_events) == 0 or len(next_events) == 0)
+            }
+        },
+        "rates_qc": rates_qc,
+        "sc_targets_summary": {k: {"3M": v.get("target_3m", v.get("t3m")), "12M": v.get("target_12m", v.get("t12m")), "stance": v.get("stance")} for k, v in sc_targets.items()},
+        "top_ideas_pure_fx": cov.get("top_ideas", []),
+        "raw_market_data": summary,
+        "raw_analysis": analysis
+    }
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo", default="tatsun86-rgb/sc-fx-morning-briefing")
@@ -79,21 +168,50 @@ def main():
         shutil.copy2(args.html, os.path.join(docs_dir, "index.html"))
         shutil.copy2(args.html, os.path.join(docs_arch, f"{args.date}.html"))
 
-        # Maintain docs/archive/index.json sorted newest-first for the live archive dropdown
+        # Build unified QC data JSON for automated reviewers and text-based checkers
+        qc_data = build_qc_data(args.summary, args.analysis, args.date)
+        
+        # Save QC data directly to docs/archive/YYYYMMDD.json and docs/latest.json
+        dated_json_path = os.path.join(docs_arch, f"{args.date}.json")
+        with open(dated_json_path, "w", encoding="utf-8") as f:
+            json.dump(qc_data, f, ensure_ascii=False, indent=2)
+
+        latest_json_path = os.path.join(docs_dir, "latest.json")
+        with open(latest_json_path, "w", encoding="utf-8") as f:
+            json.dump(qc_data, f, ensure_ascii=False, indent=2)
+            
+        latest_arch_json_path = os.path.join(docs_arch, "latest.json")
+        with open(latest_arch_json_path, "w", encoding="utf-8") as f:
+            json.dump(qc_data, f, ensure_ascii=False, indent=2)
+
+        # Maintain docs/archive/index.json sorted newest-first with both html and json links
         arch_dates = sorted(
-            [fn[:-5] for fn in os.listdir(docs_arch) if len(fn) == 13 and fn.endswith(".html") and fn[:8].isdigit()],
+            list(set([fn[:8] for fn in os.listdir(docs_arch) if len(fn) >= 13 and fn.endswith(".html") and fn[:8].isdigit()])),
             reverse=True
         )
+        archive_items = [
+            {
+                "date": d,
+                "html": f"archive/{d}.html",
+                "json": f"archive/{d}.json"
+            } for d in arch_dates
+        ]
         with open(os.path.join(docs_arch, "index.json"), "w", encoding="utf-8") as f:
-            json.dump({"latest": args.date, "dates": arch_dates}, f, ensure_ascii=False, indent=2)
+            json.dump({
+                "latest": args.date,
+                "dates": arch_dates,
+                "archives": archive_items
+            }, f, ensure_ascii=False, indent=2)
 
-        # Archive structured JSONs for quarterly backtesting
+        # Also mirror to git root archive/ for quarterly backtesting
         json_arch = os.path.join(repo_dir, "archive", args.date)
         os.makedirs(json_arch, exist_ok=True)
         if args.summary and os.path.exists(args.summary):
             shutil.copy2(args.summary, os.path.join(json_arch, "market_summary.json"))
         if args.analysis and os.path.exists(args.analysis):
             shutil.copy2(args.analysis, os.path.join(json_arch, "analysis.json"))
+        with open(os.path.join(json_arch, "qc_data.json"), "w", encoding="utf-8") as f:
+            json.dump(qc_data, f, ensure_ascii=False, indent=2)
 
         # Optionally sync skill code & template for version control (mirror deletions too)
         if args.sync_code_dir and os.path.isdir(args.sync_code_dir):

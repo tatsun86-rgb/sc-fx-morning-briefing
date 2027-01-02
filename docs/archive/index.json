@@ -8,5 +8,42 @@
     "20261227",
     "20261226",
     "20261225"
+  ],
+  "archives": [
+    {
+      "date": "20270102",
+      "html": "archive/20270102.html",
+      "json": "archive/20270102.json"
+    },
+    {
+      "date": "20270101",
+      "html": "archive/20270101.html",
+      "json": "archive/20270101.json"
+    },
+    {
+      "date": "20261229",
+      "html": "archive/20261229.html",
+      "json": "archive/20261229.json"
+    },
+    {
+      "date": "20261228",
+      "html": "archive/20261228.html",
+      "json": "archive/20261228.json"
+    },
+    {
+      "date": "20261227",
+      "html": "archive/20261227.html",
+      "json": "archive/20261227.json"
+    },
+    {
+      "date": "20261226",
+      "html": "archive/20261226.html",
+      "json": "archive/20261226.json"
+    },
+    {
+      "date": "20261225",
+      "html": "archive/20261225.html",
+      "json": "archive/20261225.json"
+    }
   ]
 }

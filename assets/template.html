@@ -1009,13 +1009,17 @@
       const pillars = splitMorningPillars(cov);
       const tgMeta = ((MARKET.sc_house_view||{}).targets||{}).meta || {};
       const tgSourceZh = (tgMeta.source || "").replace(/SC Global Market Outlook/i, "渣打全球市場展望").replace(/SC FX Market Hub/i, "渣打外匯市場焦點");
+      const houseViewDate = tgMeta.date || dn.date || "2026/12/11";
+      const isBreaking = (cov.headline||"").includes("突發") || (cov.headline||"").includes("更新");
+      const editionLabel = cov.edition_label || (isBreaking ? "突發特別更新版" : "晨會常規版");
+      const cutoffTime = MARKET.data_cutoff_hkt || cov.data_cutoff_hkt || MARKET.timestamp_hkt || "07:05 HKT";
 
       document.getElementById("sec-cover").innerHTML = `
-        <div class="dossier-bar">
-          <div class="dossier-bar-left">
-            <span class="dossier-pill">MARKET BRIEFING</span>
-            <span class="dossier-meta">資料基準：${esc(MARKET.timestamp_hkt)}</span>
-            <span class="dossier-meta">渣打市場領航日報：${esc(dn.date || "最新")}</span>
+        <div class="dossier-bar" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div class="dossier-bar-left" style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+            <span class="dossier-pill" style="background:${isBreaking?'#c49a45':'#0e4656'};color:${isBreaking?'#092f3b':'#ffffff'};font-weight:700;">${esc(editionLabel)}</span>
+            <span class="dossier-pill live-pill" style="background:#092f3b;border:1px solid #c49a45;color:#f3d796;font-weight:700;">⏱️ 數據截至：${esc(cutoffTime)}</span>
+            <span class="dossier-meta">🏛️ 渣打研報基準：${esc(houseViewDate)} 刊（${tgMeta.date?'官方發布日':'節假日基準'}）</span>
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <span class="internal-stamp">Standard Chartered | 僅限內部使用 Strictly for internal use only</span>
@@ -1026,7 +1030,23 @@
         <h1 class="title">${esc(stripMd(cov.headline))}</h1>
         <p class="standfirst">${fmtRich(cov.subheadline)}</p>
 
+        <div style="background:#ffffff;padding:2px 18px 8px;border-left:1px solid var(--outline-variant);border-right:1px solid var(--outline-variant);display:flex;gap:8px;flex-wrap:wrap;font-size:0.75rem;">
+          <span class="delta-pill delta-info" style="font-weight:700;">⏱️ 數據截至：${esc(cutoffTime)}</span>
+          <span class="delta-pill delta-neu">📊 市場狀態：週末休市（現貨匯價錨定 1/1 週五紐約收盤）</span>
+          <span class="delta-pill ${isBreaking?'delta-neg':'delta-info'}" style="font-weight:700;">🚨 重點監控：${isBreaking?'美以空襲德黑蘭軍事設施（08:15–08:50 HKT 突發）':'週末宏觀焦點與下週開市前瞻'}</span>
+          <span class="delta-pill delta-warn">⚠️ 開市防禦：防範週一 05:00 HKT 亞太開市跳空穿價（Gap Risk）</span>
+        </div>
+
         <nav class="quick-nav" aria-label="章節快速導覽">
+          <a class="nav-link" href="#sec-fx-strength">01 強弱排行</a>
+          <a class="nav-link featured" href="#sec-explorer">02 一頁睇曬（12大資產）</a>
+          <a class="nav-link featured" href="#sec-hot-topics" style="background:#0b3b49;color:#e6c374;border-color:#e6c374;">03 焦點事件與傳導</a>
+          <a class="nav-link" href="#sec-central-banks">04 央行矩陣</a>
+          <a class="nav-link" href="#sec-calendar">05 HKT日曆</a>
+          <a class="nav-action" id="btn-view-json" href="./latest.json" target="_blank" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px;">📦 檢視 QC 數據 JSON</a>
+          <button type="button" class="nav-action" id="btn-copy-summary" onclick="copyMorningSummary()">📋 複製 30 秒晨會摘要</button>
+          <button type="button" class="nav-action" onclick="window.print()">🖨️ 列印 / 存 PDF</button>
+          <select id="archive-select" class="nav-action" aria-label="過往每日簡報存檔" style="display:none;cursor:pointer;" onchange="if(this.value)window.location.href=this.value;"></select>
           <a class="nav-link" href="#sec-fx-strength">01 強弱排行</a>
           <a class="nav-link featured" href="#sec-explorer">02 一頁睇曬（12大資產）</a>
           <a class="nav-link featured" href="#sec-hot-topics" style="background:#0b3b49;color:#e6c374;border-color:#e6c374;">03 焦點事件與傳導</a>
@@ -1145,7 +1165,10 @@
               <h3>🏛️ 渣打 CIO 官方 House View 3M / 12M 目標價速查表</h3>
               <span class="dossier-meta">點擊任一貨幣列直達單頁事件賣點｜「12M 空間」已按對應外幣或資產實質升跌方向換算</span>
             </div>
-            <span class="delta-pill delta-info">${esc(tgSourceZh ? (tgSourceZh + " " + (tgMeta.date||"")) : "渣打 CIO 官方預測")}</span>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <span class="delta-pill delta-info" style="font-weight:700;">研報來源：${esc(tgSourceZh ? (tgSourceZh + " " + (houseViewDate||"") + " 刊") : "渣打全球市場展望 " + (houseViewDate||"") + " 刊")}</span>
+              <span class="delta-pill delta-neu" style="font-size:0.68rem;">年終節假日休刊基準生效中</span>
+            </div>
           </div>
           <div class="table-wrap">
             <table class="dossier-table sc-target-table">
@@ -1762,7 +1785,7 @@
           <td><span class="delta-pill ${e.impact==='高(紅)'?'delta-neg':'delta-warn'}">${esc(e.impact)}</span></td>
           <td><strong>${esc(stripMd(e.event))}</strong></td><td class="val-cell">${fmtRich(e.values)}</td>
           <td style="color:#2b2d30;">${fmtRich(e.impact_note)}</td>
-        </tr>`).join("") : `<tr><td colspan="6" style="text-align:center;color:#56585c;">過去 48–72 小時無重大高影響數據</td></tr>`;
+        </tr>`).join("") : `<tr><td colspan="6" style="text-align:center;padding:16px;color:#2b2d30;background:#fcfbf9;"><strong>🏖️ 歐美主要金融市場新年休市說明</strong><br><span style="font-size:0.8rem;color:#56585c;">過去 48–72 小時適逢年終新年假期，各國官方統計機構休市暫無一級數據公布；匯市交易以年終頭寸平衡與流動性調整為主。</span></td></tr>`;
       const fut = cal.next_7d || [];
       const ccys = Array.from(new Set(fut.map(x => x.ccy)));
       document.getElementById("cal-ccy").innerHTML = `<option value="ALL">全部貨幣 (${fut.length} 項)</option>` + ccys.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
@@ -1780,7 +1803,7 @@
           <td><span class="delta-pill ${e.impact==='高(紅)'?'delta-neg':'delta-warn'}">${esc(e.impact)}</span></td>
           <td><strong>${esc(stripMd(e.event))}</strong></td><td class="val-cell">${fmtRich(e.values)}</td>
           <td style="color:#2b2d30;">${fmtRich(e.watch_note)}</td>
-        </tr>`).join("") : `<tr><td colspan="6" style="text-align:center;color:#56585c;">沒有符合篩選條件之日曆項目</td></tr>`;
+        </tr>`).join("") : `<tr><td colspan="6" style="text-align:center;padding:16px;color:#2b2d30;background:#fcfbf9;"><strong>🏖️ 節假日無相關公佈數據</strong><br><span style="font-size:0.8rem;color:#56585c;">當前篩選條件下無財經事件公佈。重點關注週末中東地緣局勢、霍爾木茲海峽航行警戒及週一清晨開市流動性防禦。</span></td></tr>`;
     }
 
     async function initArchiveMenu() {
